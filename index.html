@@ -683,7 +683,7 @@
   <!-- Footer -->
   <footer class="border-t border-white/10 bg-[#050710]/90 py-4 mt-10">
     <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-      <span>গ্র্যান্ড রিইউনিয়ন ২০২৭ • লাইভ ইভেন্ট পোর্টাল</span>
+      <span id="footer-site-title">গ্র্যান্ড রিইউনিয়ন ২০২৭ • লাইভ ইভেন্ট পোর্টাল</span>
       <span class="font-semibold text-slate-300">Developed by MD ISA LABBAIK.ai</span>
     </div>
   </footer>
@@ -983,6 +983,8 @@
       function renderPublic() {
         // Navbar Logo & Title
         document.getElementById('site-title-el').textContent = state.config.site_title;
+        document.getElementById('footer-site-title').textContent = state.config.site_title + ' • লাইভ ইভেন্ট পোর্টাল';
+        document.title = state.config.site_title;
         document.getElementById('site-subtitle-el').textContent = state.config.site_subtitle;
         const logoWrap = document.getElementById('site-logo-wrap');
         if (state.config.site_logo) {
