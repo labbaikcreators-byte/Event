@@ -684,7 +684,7 @@
   <footer class="border-t border-white/10 bg-[#050710]/90 py-4 mt-10">
     <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
       <span>গ্র্যান্ড রিইউনিয়ন ২০২৭ • লাইভ ইভেন্ট পোর্টাল</span>
-      <span>Supabase + Google Sheets Powered</span>
+      <span class="font-semibold text-slate-300">Developed by MD ISA LABBAIK.ai</span>
     </div>
   </footer>
 
@@ -1370,7 +1370,30 @@
         }
 
         const btn = document.getElementById('reg-submit-btn');
+        if (btn.disabled) return;
         btn.disabled = true;
+        const origBtnHtml = btn.innerHTML;
+        btn.innerHTML = 'অপেক্ষা করুন, যাচাই হচ্ছে...';
+
+        // Duplicate check: 1 registration & 1 coupon per Phone / Email / TrxID
+        const { data: existingList } = await sb
+          .from('registrations')
+          .select('id, status, coupon_code')
+          .or(`phone.eq.${phone},email.ilike.${email},trx_id.eq.${trx_id}`)
+          .limit(1);
+
+        if (existingList && existingList.length > 0) {
+          const ex = existingList[0];
+          setRegTheme('red');
+          errMsg.textContent = ex.coupon_code
+            ? `এই মোবাইল নম্বর, Gmail বা TrxID দিয়ে ইতিমধ্যেই রেজিস্ট্রেশন ও কুপন (${ex.coupon_code}) ইস্যু করা আছে! একজনের জন্য একটিই কুপন প্রযোজ্য।`
+            : 'এই মোবাইল নম্বর, Gmail অথবা TrxID দিয়ে ইতিমধ্যেই একটি আবেদন জমা আছে!';
+          errBox.classList.remove('hidden');
+          showToast('একই নম্বর বা Gmail-এ দ্বিতীয়বার আবেদন করা যাবে না!', 'error');
+          btn.disabled = false;
+          btn.innerHTML = origBtnHtml;
+          return;
+        }
 
         const payload = {
           name, batch, phone, whatsapp, email,
@@ -1379,6 +1402,7 @@
         };
 
         const { error } = await sb.from('registrations').insert([payload]);
+        btn.innerHTML = origBtnHtml;
         if (error) {
           setRegTheme('red');
           errMsg.textContent = 'রেজিস্ট্রেশন সেভ করতে সমস্যা হয়েছে: ' + error.message;
@@ -1475,9 +1499,29 @@
         const reg = state.registrations.find(r => r.id === id);
         if (!reg) return;
 
+        if (btn.disabled) return;
+        btn.disabled = true;
+
         if (action === 'confirm') {
+          if (reg.status === 'Confirmed' && reg.coupon_code) {
+            showToast(`ইতিমধ্যেই কুপন (${reg.coupon_code}) ইস্যু করা হয়েছে!`, 'warning');
+            btn.disabled = false;
+            return;
+          }
+          // Check if same phone or email already has a confirmed coupon
+          const dupCoupon = state.registrations.find(other =>
+            other.id !== reg.id &&
+            other.status === 'Confirmed' &&
+            other.coupon_code &&
+            (other.phone === reg.phone || (other.email || '').toLowerCase() === (reg.email || '').toLowerCase())
+          );
+          if (dupCoupon) {
+            showToast(`এই মোবাইল/Gmail-এ আগেই কুপন (${dupCoupon.coupon_code}) দেওয়া আছে!`, 'error');
+            btn.disabled = false;
+            return;
+          }
           const rand = Math.floor(1000 + Math.random() * 9000);
-          const couponCode = `EVT-${reg.batch}-${rand}`;
+          const couponCode = reg.coupon_code || `EVT-${reg.batch}-${rand}`;
           const { error } = await sb.from('registrations').update({ status: 'Confirmed', coupon_code: couponCode }).eq('id', id);
           if (error) {
             showToast('আপডেট ব্যর্থ: ' + error.message, 'error');
