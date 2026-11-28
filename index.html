@@ -2144,7 +2144,16 @@
         setTimeout(() => { if (state.user) startAdminTimer(); }, 800);
       });
 
-      // Smooth Scroll Reveal Animations
+      // Smooth Scroll Reveal Animations (IntersectionObserver + Scroll Fallback)
+      function checkRevealSections() {
+        const winH = window.innerHeight || document.documentElement.clientHeight;
+        document.querySelectorAll('.reveal-on-scroll:not(.is-visible)').forEach(el => {
+          const rect = el.getBoundingClientRect();
+          if (rect.top < winH * 0.95) {
+            el.classList.add('is-visible');
+          }
+        });
+      }
       if ('IntersectionObserver' in window) {
         const observer = new IntersectionObserver((entries) => {
           entries.forEach(entry => {
@@ -2152,15 +2161,17 @@
               entry.target.classList.add('is-visible');
             }
           });
-        }, { threshold: 0.08 });
+        }, { threshold: 0.01 });
         document.querySelectorAll('.reveal-on-scroll').forEach(el => observer.observe(el));
       } else {
         document.querySelectorAll('.reveal-on-scroll').forEach(el => el.classList.add('is-visible'));
       }
+      checkRevealSections();
 
-      // Squarespace-style Scroll Progress, Hero Parallax, 3D Card Tilt & WhatsApp Button Direction
+      // Squarespace-style Scroll Progress, Hero Parallax & WhatsApp Button Direction
       let lastScrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
       window.addEventListener('scroll', () => {
+        checkRevealSections();
         const curY = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
         const docH = document.documentElement.scrollHeight - window.innerHeight;
         const pct = docH > 0 ? Math.min(100, (curY / docH) * 100) : 0;
@@ -2175,12 +2186,12 @@
           heroImg.style.transform = `translateY(${shift}px) scale(${scale})`;
         }
 
-        // WhatsApp button: moves UP when scrolling down, moves DOWN when scrolling up
+        // WhatsApp button: moves UP when scrolling down, moves DOWN when scrolling up (zero deadzone)
         const waBtn = document.getElementById('wa-support-btn');
         if (waBtn) {
-          if (curY > lastScrollY + 4 && curY > 40) {
+          if (curY > lastScrollY && curY > 20) {
             waBtn.classList.add('wa-scrolled-down');
-          } else if (curY < lastScrollY - 4 || curY <= 40) {
+          } else if (curY < lastScrollY || curY <= 20) {
             waBtn.classList.remove('wa-scrolled-down');
           }
         }
