@@ -96,6 +96,21 @@
                   radial-gradient(circle at 80% 70%, rgba(251, 113, 133, 0.15), transparent 45%),
                   #12070a;
     }
+    .reveal-on-scroll {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal-on-scroll.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    #wa-support-btn {
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    #wa-support-btn.wa-scrolled-down {
+      transform: translateY(-64px);
+    }
   </style>
 </head>
 <body id="page-body" class="min-h-screen flex flex-col ambient-glow">
@@ -204,7 +219,7 @@
       </div>
 
       <!-- 2. Main Attractions Grid (Dynamic) -->
-      <div class="space-y-4">
+      <div class="reveal-on-scroll space-y-4">
         <div class="flex items-center justify-between">
           <h3 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
             <i data-lucide="flame" class="w-5 h-5 text-amber-400"></i>
@@ -216,7 +231,7 @@
       </div>
 
       <!-- 3. Auto-Scrolling Memories Marquee -->
-      <div class="space-y-4">
+      <div class="reveal-on-scroll space-y-4">
         <div>
           <h3 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
             <i data-lucide="images" class="w-5 h-5 text-violet-400"></i>
@@ -230,7 +245,7 @@
       </div>
 
       <!-- 4. Schedule + Registration Form -->
-      <div id="reg-section" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div id="reg-section" class="reveal-on-scroll grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div class="lg:col-span-5 glass-card rounded-2xl p-5 sm:p-6 space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="text-lg font-bold text-white flex items-center gap-2">
@@ -2021,6 +2036,34 @@
       origAdminLoginForm.addEventListener('submit', () => {
         setTimeout(() => { if (state.user) startAdminTimer(); }, 800);
       });
+
+      // Smooth Scroll Reveal Animations
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+            }
+          });
+        }, { threshold: 0.08 });
+        document.querySelectorAll('.reveal-on-scroll').forEach(el => observer.observe(el));
+      } else {
+        document.querySelectorAll('.reveal-on-scroll').forEach(el => el.classList.add('is-visible'));
+      }
+
+      // Floating WhatsApp Button: moves up when scrolling down, moves down when scrolling up
+      let lastScrollY = window.scrollY || 0;
+      window.addEventListener('scroll', () => {
+        const curY = window.scrollY || 0;
+        const waBtn = document.getElementById('wa-support-btn');
+        if (!waBtn) return;
+        if (curY > lastScrollY && curY > 80) {
+          waBtn.classList.add('wa-scrolled-down');
+        } else if (curY < lastScrollY) {
+          waBtn.classList.remove('wa-scrolled-down');
+        }
+        lastScrollY = curY <= 0 ? 0 : curY;
+      }, { passive: true });
 
       (async function init() {
         updateCountdown();
