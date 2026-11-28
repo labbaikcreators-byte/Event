@@ -155,8 +155,9 @@
                   <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
                   <span id="hero-badge-el">মেইন আকর্ষণ: কুঁড়েঘর ব্যান্ড লাইভ!</span>
                 </span>
-                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  লাইভ রেজিস্ট্রেশন চলছে
+                <span id="hero-reg-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                  <span id="hero-reg-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                  <span id="hero-reg-status-text">রেজিস্ট্রেশন চলমান</span>
                 </span>
               </div>
               <h2 id="hero-title-el" class="text-2xl sm:text-4xl font-bold text-white leading-tight">
@@ -251,6 +252,11 @@
               <p class="text-xs sm:text-sm text-slate-400 mt-0.5">সাবমিট করলে আপনার ব্যাচ অনুযায়ী Google Sheets ও ডাটাবেসে স্বয়ংক্রিয়ভাবে নাম যুক্ত হবে।</p>
             </div>
             <span id="reg-theme-badge" class="hidden px-2.5 py-1 rounded-full text-[11px] font-bold"></span>
+          </div>
+
+          <div id="reg-window-closed-box" class="hidden rounded-2xl p-6 text-center space-y-2 border border-amber-500/35 bg-amber-950/30">
+            <p id="reg-window-closed-title" class="text-lg font-bold text-amber-300">রেজিস্ট্রেশন এখনো শুরু হয় নাই</p>
+            <p id="reg-window-closed-desc" class="text-xs sm:text-sm text-slate-300"></p>
           </div>
 
           <form id="reg-form" novalidate class="space-y-4">
@@ -532,12 +538,12 @@
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-xs text-emerald-300 mb-1">রেজিস্ট্রেশন শুরুর সময়</label>
-                  <input id="edit-reg-start" type="text" required placeholder="যেমন: ০১ ডিসেম্বর, ২০২৬ (সকাল ১০:০০)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs" />
+                  <label class="block text-xs text-emerald-300 mb-1">রেজিস্ট্রেশন শুরুর তারিখ ও সময় (অটো)</label>
+                  <input id="edit-reg-start" type="datetime-local" required class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs" />
                 </div>
                 <div>
-                  <label class="block text-xs text-rose-300 mb-1">রেজিস্ট্রেশন শেষের সময়</label>
-                  <input id="edit-reg-end" type="text" required placeholder="যেমন: ২০ ফেব্রুয়ারি, ২০২৭ (রাত ১১:৫৯)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs" />
+                  <label class="block text-xs text-rose-300 mb-1">রেজিস্ট্রেশন শেষের তারিখ ও সময় (অটো)</label>
+                  <input id="edit-reg-end" type="datetime-local" required class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs" />
                 </div>
               </div>
               <div>
@@ -759,8 +765,8 @@
         site_subtitle: '২৭ ফেব্রুয়ারি, ২০২৭ • ব্যাচ ২০২১–২০২৪ ও সকল অ্যালামনাই',
         site_logo: '',
         hero_top_headline: 'গ্র্যান্ড রিইউনিয়ন ও কুঁড়েঘর লাইভ কনসার্ট ২০২৭',
-        reg_start_text: '০১ ডিসেম্বর, ২০২৬ (সকাল ১০:০০)',
-        reg_end_text: '২০ ফেব্রুয়ারি, ২০২৭ (রাত ১১:৫৯)',
+        reg_start_dt: '2026-11-01T10:00',
+        reg_end_dt: '2027-02-20T23:59',
         event_datetime: '2027-02-27T09:00',
         support_wa: '01700000001',
         bkash_no: '01700-000001',
@@ -873,7 +879,72 @@
         }
       }
 
+      function formatBdDateTime(dtStr) {
+        try {
+          const d = new Date(dtStr);
+          if (isNaN(d.getTime())) return dtStr;
+          return d.toLocaleString('bn-BD', {
+            year: 'numeric', month: 'long', day: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+          });
+        } catch (e) { return dtStr; }
+      }
+
+      function getRegWindowState() {
+        const now = Date.now();
+        const startMs = new Date(state.config.reg_start_dt || defaultConfig.reg_start_dt).getTime();
+        const endMs = new Date(state.config.reg_end_dt || defaultConfig.reg_end_dt).getTime();
+        if (!isNaN(startMs) && now < startMs) return 'BEFORE';
+        if (!isNaN(endMs) && now > endMs) return 'AFTER';
+        return 'OPEN';
+      }
+
+      function updateRegWindowUI() {
+        const status = getRegWindowState();
+        const badge = document.getElementById('hero-reg-status-badge');
+        const dot = document.getElementById('hero-reg-status-dot');
+        const textEl = document.getElementById('hero-reg-status-text');
+        const formEl = document.getElementById('reg-form');
+        const closedBox = document.getElementById('reg-window-closed-box');
+        const closedTitle = document.getElementById('reg-window-closed-title');
+        const closedDesc = document.getElementById('reg-window-closed-desc');
+
+        const startNice = formatBdDateTime(state.config.reg_start_dt || defaultConfig.reg_start_dt);
+        const endNice = formatBdDateTime(state.config.reg_end_dt || defaultConfig.reg_end_dt);
+        document.getElementById('reg-start-el').textContent = startNice;
+        document.getElementById('reg-end-el').textContent = endNice;
+
+        if (status === 'BEFORE') {
+          badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/35';
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          textEl.textContent = 'রেজিস্ট্রেশন এখনো শুরু হয় নাই';
+          formEl.classList.add('hidden');
+          closedBox.className = 'rounded-2xl p-6 text-center space-y-2 border border-amber-500/35 bg-amber-950/30';
+          closedTitle.className = 'text-lg font-bold text-amber-300';
+          closedTitle.textContent = 'রেজিস্ট্রেশন এখনো শুরু হয় নাই';
+          closedDesc.textContent = `রেজিস্ট্রেশন শুরু হবে: ${startNice}। সময় হলেই ফর্মটি স্বয়ংক্রিয়ভাবে খুলে যাবে।`;
+          closedBox.classList.remove('hidden');
+        } else if (status === 'AFTER') {
+          badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/35';
+          dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+          textEl.textContent = 'রেজিস্ট্রেশনের সময় শেষ';
+          formEl.classList.add('hidden');
+          closedBox.className = 'rounded-2xl p-6 text-center space-y-2 border border-rose-500/35 bg-rose-950/30';
+          closedTitle.className = 'text-lg font-bold text-rose-300';
+          closedTitle.textContent = 'রেজিস্ট্রেশনের সময় শেষ';
+          closedDesc.textContent = `নির্ধারিত সময় (${endNice}) শেষ হয়ে গেছে। নতুন কোনো তথ্যের জন্য হোয়াটসঅ্যাপ সাপোর্টে যোগাযোগ করুন।`;
+          closedBox.classList.remove('hidden');
+        } else {
+          badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+          textEl.textContent = 'রেজিস্ট্রেশন চলমান';
+          formEl.classList.remove('hidden');
+          closedBox.classList.add('hidden');
+        }
+      }
+
       function updateCountdown() {
+        updateRegWindowUI();
         const dtStr = state.config.event_datetime || '2027-02-27T09:00';
         const target = new Date(dtStr).getTime();
         const diff = Math.max(0, target - Date.now());
@@ -1074,8 +1145,7 @@
         document.getElementById('hero-img-el').src = state.hero.hero_image || IMG_CONCERT;
         document.getElementById('hero-badge-el').textContent = state.hero.hero_badge;
         document.getElementById('hero-top-headline-el').textContent = state.config.hero_top_headline || defaultConfig.hero_top_headline;
-        document.getElementById('reg-start-el').textContent = state.config.reg_start_text || defaultConfig.reg_start_text;
-        document.getElementById('reg-end-el').textContent = state.config.reg_end_text || defaultConfig.reg_end_text;
+        updateRegWindowUI();
         document.getElementById('hero-title-el').textContent = state.hero.hero_title;
         document.getElementById('hero-subtitle-el').textContent = state.hero.hero_subtitle;
         document.getElementById('hero-fee-btn').textContent = state.hero.hero_fee;
@@ -1298,8 +1368,8 @@
         document.getElementById('edit-site-subtitle').value = state.config.site_subtitle;
         document.getElementById('edit-hero-badge').value = state.hero.hero_badge;
         document.getElementById('edit-hero-top-headline').value = state.config.hero_top_headline || defaultConfig.hero_top_headline;
-        document.getElementById('edit-reg-start').value = state.config.reg_start_text || defaultConfig.reg_start_text;
-        document.getElementById('edit-reg-end').value = state.config.reg_end_text || defaultConfig.reg_end_text;
+        document.getElementById('edit-reg-start').value = state.config.reg_start_dt || defaultConfig.reg_start_dt;
+        document.getElementById('edit-reg-end').value = state.config.reg_end_dt || defaultConfig.reg_end_dt;
         document.getElementById('edit-hero-title').value = state.hero.hero_title;
         document.getElementById('edit-hero-subtitle').value = state.hero.hero_subtitle;
         document.getElementById('edit-hero-fee').value = state.hero.hero_fee;
@@ -1436,6 +1506,11 @@
 
       document.getElementById('reg-form').addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (getRegWindowState() !== 'OPEN') {
+          updateRegWindowUI();
+          showToast('বর্তমানে রেজিস্ট্রেশন সময়সীমা চালু নেই!', 'error');
+          return;
+        }
         const name = document.getElementById('reg-name').value.trim();
         const batch = document.getElementById('reg-batch').value;
         const phone = document.getElementById('reg-phone').value.trim();
@@ -1703,8 +1778,8 @@
           site_subtitle: document.getElementById('edit-site-subtitle').value.trim(),
           site_logo: siteLogo,
           hero_top_headline: document.getElementById('edit-hero-top-headline').value.trim(),
-          reg_start_text: document.getElementById('edit-reg-start').value.trim(),
-          reg_end_text: document.getElementById('edit-reg-end').value.trim(),
+          reg_start_dt: document.getElementById('edit-reg-start').value,
+          reg_end_dt: document.getElementById('edit-reg-end').value,
           event_datetime: document.getElementById('edit-event-datetime').value || '2027-02-27T09:00'
         };
 
