@@ -244,9 +244,17 @@
       bottom: 20px;
       right: 20px;
       z-index: 45;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
       transform: translate3d(0, 0, 0);
-      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-      will-change: transform;
+      transition: left 0.35s cubic-bezier(0.16, 1, 0.3, 1), top 0.35s cubic-bezier(0.16, 1, 0.3, 1), transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: left, top, transform;
+    }
+    #wa-support-wrap.wa-dragging {
+      cursor: grabbing;
+      transition: none !important;
     }
     #wa-support-label {
       max-width: 0;
@@ -2337,16 +2345,121 @@
       }
       checkRevealSections();
 
-      // WhatsApp Floating Button: Click to expand label, click outside to collapse, smooth proportional scroll up/down
+      // WhatsApp Floating Button: Draggable anywhere + Auto-Snap to Left or Right edge + Click to expand
       const waWrap = document.getElementById('wa-support-wrap');
       const waBtnEl = document.getElementById('wa-support-btn');
       if (waWrap && waBtnEl) {
+        let isPointerDown = false;
+        let hasDragged = false;
+        let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+        function applySnappedPos(side, topPx) {
+          const pad = 18;
+          const w = waWrap.offsetWidth || 54;
+          const h = waWrap.offsetHeight || 54;
+          const clampedTop = Math.min(Math.max(70, topPx), window.innerHeight - h - pad);
+          const targetLeft = side === 'left' ? pad : Math.max(pad, window.innerWidth - w - pad);
+          waWrap.style.right = 'auto';
+          waWrap.style.bottom = 'auto';
+          waWrap.style.left = targetLeft + 'px';
+          waWrap.style.top = clampedTop + 'px';
+          waBtnEl.classList.toggle('flex-row-reverse', side === 'left');
+          const lbl = document.getElementById('wa-support-label');
+          if (lbl) {
+            lbl.style.marginLeft = side === 'left' ? '0px' : '';
+            lbl.style.marginRight = side === 'left' ? '8px' : '';
+          }
+          try {
+            localStorage.setItem('wa_btn_pos', JSON.stringify({ side, top: clampedTop }));
+          } catch (e) {}
+        }
+
+        // Restore saved position if exists
+        try {
+          const savedPos = localStorage.getItem('wa_btn_pos');
+          if (savedPos) {
+            const p = JSON.parse(savedPos);
+            if (p && (p.side === 'left' || p.side === 'right')) {
+              setTimeout(() => applySnappedPos(p.side, p.top || (window.innerHeight - 90)), 50);
+            }
+          }
+        } catch (e) {}
+
+        function onDragStart(clientX, clientY) {
+          isPointerDown = true;
+          hasDragged = false;
+          const rect = waWrap.getBoundingClientRect();
+          startX = clientX;
+          startY = clientY;
+          origLeft = rect.left;
+          origTop = rect.top;
+          waWrap.style.right = 'auto';
+          waWrap.style.bottom = 'auto';
+          waWrap.style.left = origLeft + 'px';
+          waWrap.style.top = origTop + 'px';
+          waWrap.classList.add('wa-dragging');
+        }
+
+        function onDragMove(clientX, clientY) {
+          if (!isPointerDown) return;
+          const dx = clientX - startX;
+          const dy = clientY - startY;
+          if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+            hasDragged = true;
+            waWrap.classList.remove('wa-expanded');
+          }
+          if (!hasDragged) return;
+          const w = waWrap.offsetWidth || 54;
+          const h = waWrap.offsetHeight || 54;
+          const nextLeft = Math.min(Math.max(8, origLeft + dx), window.innerWidth - w - 8);
+          const nextTop = Math.min(Math.max(60, origTop + dy), window.innerHeight - h - 8);
+          waWrap.style.left = nextLeft + 'px';
+          waWrap.style.top = nextTop + 'px';
+        }
+
+        function onDragEnd() {
+          if (!isPointerDown) return;
+          isPointerDown = false;
+          waWrap.classList.remove('wa-dragging');
+          if (hasDragged) {
+            const rect = waWrap.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const side = centerX < window.innerWidth / 2 ? 'left' : 'right';
+            applySnappedPos(side, rect.top);
+          }
+        }
+
+        waWrap.addEventListener('mousedown', (e) => {
+          if (e.button !== 0) return;
+          onDragStart(e.clientX, e.clientY);
+        });
+        window.addEventListener('mousemove', (e) => onDragMove(e.clientX, e.clientY));
+        window.addEventListener('mouseup', onDragEnd);
+
+        waWrap.addEventListener('touchstart', (e) => {
+          if (e.touches && e.touches[0]) {
+            onDragStart(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: true });
+        window.addEventListener('touchmove', (e) => {
+          if (isPointerDown && e.touches && e.touches[0]) {
+            onDragMove(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: true });
+        window.addEventListener('touchend', onDragEnd);
+
         waBtnEl.addEventListener('click', (e) => {
+          if (hasDragged) {
+            e.preventDefault();
+            hasDragged = false;
+            return;
+          }
           if (!waWrap.classList.contains('wa-expanded')) {
             e.preventDefault();
             waWrap.classList.add('wa-expanded');
           }
         });
+
         document.addEventListener('click', (e) => {
           if (!waWrap.contains(e.target)) {
             waWrap.classList.remove('wa-expanded');
