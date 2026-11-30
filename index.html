@@ -2407,20 +2407,18 @@
           startY = clientY;
           origLeft = rect.left;
           origTop = rect.top;
-          waWrap.style.right = 'auto';
-          waWrap.style.bottom = 'auto';
-          waWrap.style.left = origLeft + 'px';
-          waWrap.style.top = origTop + 'px';
-          waWrap.classList.add('wa-dragging');
         }
 
         function onDragMove(clientX, clientY) {
           if (!isPointerDown) return;
           const dx = clientX - startX;
           const dy = clientY - startY;
-          if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+          if (!hasDragged && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
             hasDragged = true;
             waWrap.classList.remove('wa-expanded');
+            waWrap.classList.add('wa-dragging');
+            waWrap.style.right = 'auto';
+            waWrap.style.bottom = 'auto';
           }
           if (!hasDragged) return;
           const w = waWrap.offsetWidth || 54;
