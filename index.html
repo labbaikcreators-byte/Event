@@ -370,7 +370,7 @@
         <div class="flex items-center justify-between">
           <h3 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
             <i data-lucide="flame" class="w-5 h-5 text-amber-400"></i>
-            ইভেন্টের প্রধান আকর্ষণসমূহ
+            <span id="attractions-heading-el">ইভেন্টের প্রধান আকর্ষণসমূহ</span>
           </h3>
           <span class="text-xs text-slate-400">সব ব্যাচের জন্য উন্মুক্ত</span>
         </div>
@@ -382,7 +382,7 @@
         <div>
           <h3 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
             <i data-lucide="images" class="w-5 h-5 text-violet-400"></i>
-            পুরোনো স্মৃতির অ্যালবাম
+            <span id="gallery-heading-el">পুরোনো স্মৃতির অ্যালবাম</span>
           </h3>
           <p class="text-xs text-slate-400">বিগত বছরের আনন্দঘন মুহূর্তগুলো স্বয়ংক্রিয়ভাবে প্রদর্শিত হচ্ছে</p>
         </div>
@@ -397,7 +397,7 @@
           <div class="flex items-center justify-between">
             <h3 class="text-lg font-bold text-white flex items-center gap-2">
               <i data-lucide="clock" class="w-5 h-5 text-amber-400"></i>
-              ইভেন্টের সময়সূচি
+              <span id="schedule-heading-el">ইভেন্টের সময়সূচি</span>
             </h3>
             <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">লাইভ আপডেট</span>
           </div>
@@ -482,7 +482,7 @@
 
             <button id="reg-submit-btn" type="submit" class="btn-shimmer w-full py-3 px-5 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 hover:from-emerald-500 hover:to-indigo-500 text-white font-bold text-sm sm:text-base shadow-lg shadow-emerald-600/20 transition-all flex items-center justify-center gap-2">
               <i data-lucide="send" class="w-4 h-4"></i>
-              রেজিস্ট্রেশন সাবমিট করুন
+              রেজিস্ট্রেশন সাবমিট করুন (<span id="reg-submit-fee">৳ ৫০০</span>)
             </button>
           </form>
 
@@ -683,7 +683,7 @@
                 </div>
               </div>
               <div>
-                <label class="block text-xs text-slate-400 mb-1">লোগো ছবি আপলোড (খালি রাখলে আগেরটি থাকবে)</label>
+                <label class="block text-xs text-slate-400 mb-1">লোগো ছবি আপলোড <span class="text-amber-300 font-semibold">(সাইজ: 120×120 px, 1:1)</span></label>
                 <input id="edit-site-logo" type="file" accept="image/*" class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:text-white" />
               </div>
               <div>
@@ -722,7 +722,7 @@
                   <input id="edit-event-datetime" type="datetime-local" required class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
                 </div>
                 <div>
-                  <label class="block text-xs text-slate-400 mb-1">নতুন ব্যানার ছবি আপলোড</label>
+                  <label class="block text-xs text-slate-400 mb-1">নতুন ব্যানার ছবি আপলোড <span class="text-amber-300 font-semibold">(সাইজ: 1600×900 px, 16:9)</span></label>
                   <input id="edit-hero-file" type="file" accept="image/*" class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-violet-600 file:text-white" />
                 </div>
               </div>
@@ -807,10 +807,22 @@
           <div class="glass-card rounded-2xl p-5 space-y-4">
             <h3 class="font-bold text-white flex items-center gap-2">
               <i data-lucide="flame" class="w-4 h-4 text-amber-400"></i>
-              প্রধান আকর্ষণ কার্ড যোগ ও ডিলিট
+              প্রধান আকর্ষণ কার্ড যোগ, আইকন ও ডিলিট
             </h3>
             <form id="add-attraction-form" class="space-y-2.5">
-              <input id="attr-title" type="text" required placeholder="আকর্ষণের শিরোনাম (যেমন: কুঁড়েঘর ব্যান্ড লাইভ)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input id="attr-title" type="text" required placeholder="আকর্ষণের শিরোনাম (যেমন: গালা ডিনার)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
+                <select id="attr-icon" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm">
+                  <option value="music">🎵 মিউজিক / কনসার্ট</option>
+                  <option value="utensils">🍽️ খাবার / গালা ডিনার</option>
+                  <option value="gift">🎁 পুরস্কার / র‍্যাফেল ড্র</option>
+                  <option value="camera">📷 ফটোবুক / ক্যামেরা</option>
+                  <option value="star">⭐ বিশেষ আকর্ষণ</option>
+                  <option value="trophy">🏆 সম্মাননা / ক্রেস্ট</option>
+                  <option value="mic">🎤 বক্তৃতা / আড্ডা</option>
+                  <option value="flame">🔥 মেগা শো</option>
+                </select>
+              </div>
               <input id="attr-desc" type="text" required placeholder="সংক্ষিপ্ত বিবরণ" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
               <button type="submit" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold transition">
                 আকর্ষণ কার্ড যোগ করুন
@@ -830,7 +842,10 @@
                 <input id="gal-title" type="text" required placeholder="ছবির শিরোনাম" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
               </div>
               <input id="gal-subtitle" type="text" required placeholder="সংক্ষিপ্ত ক্যাপশন" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
-              <input id="gal-file" type="file" accept="image/*" required class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-600 file:text-white" />
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">ছবি সিলেক্ট করুন <span class="text-amber-300 font-semibold">(সাইজ: 800×600 px, 4:3)</span></label>
+                <input id="gal-file" type="file" accept="image/*" required class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-600 file:text-white" />
+              </div>
               <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
                 গ্যালারিতে ছবি যোগ করুন
               </button>
@@ -857,14 +872,18 @@
           </div>
 
           <div class="glass-card rounded-2xl p-5 space-y-4">
-            <h3 class="font-bold text-white">ব্যাচ / ক্যাটাগরি যোগ ও ডিলিট</h3>
-            <form id="add-batch-form" class="flex gap-2">
-              <input id="new-batch-input" type="text" required placeholder="যেমন: 2025 বা Guest" class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
-              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition shrink-0">
+            <div>
+              <h3 class="font-bold text-white">ব্যাচ ও আলাদা রেজিস্ট্রেশন ফি</h3>
+              <p class="text-xs text-slate-400">প্রতিটি ব্যাচের জন্য আলাদা ফি সেট করতে পারবেন।</p>
+            </div>
+            <form id="add-batch-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input id="new-batch-input" type="text" required placeholder="ব্যাচ (যেমন: 2025)" class="sm:col-span-5 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
+              <input id="new-batch-fee" type="number" required min="0" placeholder="ফি (৳)" value="500" class="sm:col-span-4 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
+              <button type="submit" class="sm:col-span-3 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
                 যোগ করুন
               </button>
             </form>
-            <div id="admin-batch-list" class="flex flex-wrap gap-2 pt-2"></div>
+            <div id="admin-batch-list" class="space-y-2 pt-1 max-h-56 overflow-y-auto pr-1"></div>
           </div>
         </div>
       </div>
@@ -950,11 +969,12 @@
         email_body: 'প্রিয় {name} (ব্যাচ: {batch}), আপনার রেজিস্ট্রেশন ও পেমেন্ট সফলভাবে কনফার্ম করা হয়েছে! ইভেন্টের দিন নিচের কুপন কোডটি দেখিয়ে আপনার হার্ড কপি সংগ্রহ করুন।',
         reject_subject: 'রেজিস্ট্রেশন বাতিল সংক্রান্ত বিজ্ঞপ্তি',
         reject_body: 'প্রিয় {name} (ব্যাচ: {batch}), দুঃখিত! আপনার প্রদত্ত পেমেন্ট তথ্য (TrxID: {trxId}) যাচাই করে সঠিক না পাওয়ায় আবেদনটি বাতিল করা হয়েছে। সহায়তার জন্য হোয়াটসঅ্যাপ লাইভ সাপোর্টে যোগাযোগ করুন।',
+        batch_fees: { '2021': 500, '2022': 500, '2023': 500, '2024': 500 },
         attractions: [
-          { id: 'a1', title: 'কুঁড়েঘর ব্যান্ড লাইভ', desc: 'সন্ধ্যা ৬টা থেকে মূল মঞ্চে কুঁড়েঘর ব্যান্ডের এক্সক্লুসিভ লাইভ কনসার্ট।' },
-          { id: 'a2', title: 'গ্র্যান্ড গালা ডিনার', desc: 'কুপনধারী সবার জন্য স্পেশাল লাঞ্চ, বিকেলের নাস্তা ও রয়্যাল ডিনার।' },
-          { id: 'a3', title: 'মেগা র‍্যাফেল ড্র', desc: 'কুপন কোডের ভিত্তিতে আকর্ষণীয় স্মার্টফোন, গিফট হ্যাম্পার ও সারপ্রাইজ পুরস্কার।' },
-          { id: 'a4', title: 'ফটোবুক ও স্মৃতিচারণ', desc: '৩৬০° ফটোবুথ, ব্যাচভিত্তিক গ্রুপ ফটো ও ডিজিটাল ম্যাগাজিন।' }
+          { id: 'a1', icon: 'music', title: 'কুঁড়েঘর ব্যান্ড লাইভ', desc: 'সন্ধ্যা ৬টা থেকে মূল মঞ্চে কুঁড়েঘর ব্যান্ডের এক্সক্লুসিভ লাইভ কনসার্ট।' },
+          { id: 'a2', icon: 'utensils', title: 'গ্র্যান্ড গালা ডিনার', desc: 'কুপনধারী সবার জন্য স্পেশাল লাঞ্চ, বিকেলের নাস্তা ও রয়্যাল ডিনার।' },
+          { id: 'a3', icon: 'gift', title: 'মেগা র‍্যাফেল ড্র', desc: 'কুপন কোডের ভিত্তিতে আকর্ষণীয় স্মার্টফোন, গিফট হ্যাম্পার ও সারপ্রাইজ পুরস্কার।' },
+          { id: 'a4', icon: 'camera', title: 'ফটোবুক ও স্মৃতিচারণ', desc: '৩৬০° ফটোবুথ, ব্যাচভিত্তিক গ্রুপ ফটো ও ডিজিটাল ম্যাগাজিন।' }
         ]
       };
 
@@ -1322,18 +1342,31 @@
         document.getElementById('hero-fee-btn').textContent = state.hero.hero_fee;
         document.getElementById('hero-fee-box').textContent = state.hero.hero_fee;
 
-        // Attractions
-        const icons = ['music', 'utensils', 'gift', 'camera', 'star'];
-        const colors = ['text-amber-400 bg-amber-500/15 border-amber-500/25', 'text-rose-400 bg-rose-500/15 border-rose-500/25', 'text-violet-400 bg-violet-500/15 border-violet-500/25', 'text-emerald-400 bg-emerald-500/15 border-emerald-500/25'];
-        document.getElementById('public-attractions-grid').innerHTML = (state.config.attractions || []).map((a, idx) => `
-          <div class="glass-card attraction-card stagger-card rounded-2xl p-5 space-y-2.5">
-            <div class="w-10 h-10 rounded-xl ${colors[idx % colors.length]} flex items-center justify-center border">
-              <i data-lucide="${icons[idx % icons.length]}" class="w-5 h-5"></i>
+        // Attractions (uses exact chosen icon)
+        const iconColorMap = {
+          music: 'text-amber-400 bg-amber-500/15 border-amber-500/25',
+          utensils: 'text-rose-400 bg-rose-500/15 border-rose-500/25',
+          gift: 'text-violet-400 bg-violet-500/15 border-violet-500/25',
+          camera: 'text-emerald-400 bg-emerald-500/15 border-emerald-500/25',
+          star: 'text-yellow-300 bg-yellow-500/15 border-yellow-500/25',
+          trophy: 'text-amber-300 bg-amber-500/15 border-amber-500/25',
+          mic: 'text-sky-400 bg-sky-500/15 border-sky-500/25',
+          flame: 'text-orange-400 bg-orange-500/15 border-orange-500/25'
+        };
+        const fallbackIcons = ['music', 'utensils', 'gift', 'camera', 'star'];
+        document.getElementById('public-attractions-grid').innerHTML = (state.config.attractions || []).map((a, idx) => {
+          const ic = a.icon || fallbackIcons[idx % fallbackIcons.length];
+          const clr = iconColorMap[ic] || iconColorMap.star;
+          return `
+            <div class="glass-card attraction-card stagger-card rounded-2xl p-5 space-y-2.5">
+              <div class="w-10 h-10 rounded-xl ${clr} flex items-center justify-center border">
+                <i data-lucide="${ic}" class="w-5 h-5"></i>
+              </div>
+              <h4 class="font-bold text-white text-base">${a.title}</h4>
+              <p class="text-xs text-slate-400 leading-relaxed">${a.desc}</p>
             </div>
-            <h4 class="font-bold text-white text-base">${a.title}</h4>
-            <p class="text-xs text-slate-400 leading-relaxed">${a.desc}</p>
-          </div>
-        `).join('');
+          `;
+        }).join('');
 
         // Gallery
         const cardsHtml = state.gallery.map(g => `
@@ -1364,10 +1397,16 @@
           </div>
         `).join('');
 
+        const batchFees = state.config.batch_fees || {};
         const batchSelect = document.getElementById('reg-batch');
         const prevVal = batchSelect.value;
-        batchSelect.innerHTML = state.batches.map(b => `<option value="${b.name}">ব্যাচ ${b.name}</option>`).join('');
+        batchSelect.innerHTML = state.batches.map(b => {
+          const f = batchFees[b.name];
+          const feeLabel = (f !== undefined && f !== '') ? ` — ৳ ${f}` : '';
+          return `<option value="${b.name}">ব্যাচ ${b.name}${feeLabel}</option>`;
+        }).join('');
         if (state.batches.some(b => b.name === prevVal)) batchSelect.value = prevVal;
+        updateSelectedBatchFeeUI();
 
         document.querySelectorAll('.pay-btn').forEach(btn => {
           const m = btn.dataset.method;
@@ -1376,6 +1415,7 @@
             : 'pay-btn border border-slate-700 bg-slate-900/70 text-slate-300 hover:bg-slate-800 rounded-xl p-2.5 text-center text-sm font-semibold transition-all';
         });
         renderPaymentBox();
+        if (window.lucide) lucide.createIcons();
       }
 
       function renderAdmin() {
@@ -1598,12 +1638,23 @@
           </div>
         `).join('');
 
-        document.getElementById('admin-batch-list').innerHTML = state.batches.map(b => `
-          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-slate-200 text-sm font-medium border border-slate-700">
-            ব্যাচ ${b.name}
-            <button data-del-batch="${b.id}" class="text-slate-400 hover:text-rose-400 ml-1" title="ব্যাচ মুছুন">&times;</button>
-          </span>
-        `).join('');
+        const bFees = state.config.batch_fees || {};
+        document.getElementById('admin-batch-list').innerHTML = state.batches.map(b => {
+          const curFee = bFees[b.name] !== undefined ? bFees[b.name] : 500;
+          return `
+            <div class="p-2.5 rounded-xl bg-slate-900/70 border border-white/10 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-sm font-semibold text-white">ব্যাচ ${b.name}</span>
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-slate-400">৳</span>
+                <input type="number" min="0" data-fee-input="${b.name}" value="${curFee}" class="w-20 px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-amber-300 text-xs font-bold" />
+                <button type="button" data-save-fee="${b.name}" class="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold transition">সেভ</button>
+                <button type="button" data-del-batch="${b.id}" data-del-batch-name="${b.name}" class="p-1.5 text-slate-400 hover:text-rose-400" title="ব্যাচ মুছুন">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
       }
 
       // Event Listeners
@@ -1655,6 +1706,23 @@
         await fetchAllData();
         showToast('তথ্য রিফ্রেশ করা হয়েছে।');
       });
+
+      function getBatchFeeText(batchName) {
+        const fees = state.config.batch_fees || {};
+        const f = fees[batchName];
+        if (f !== undefined && f !== '') return `৳ ${f}`;
+        return state.hero.hero_fee || '৳ ৫০০';
+      }
+
+      function updateSelectedBatchFeeUI() {
+        const sel = document.getElementById('reg-batch');
+        const batchName = sel ? sel.value : '';
+        const feeText = getBatchFeeText(batchName);
+        const subFeeEl = document.getElementById('reg-submit-fee');
+        if (subFeeEl) subFeeEl.textContent = feeText;
+      }
+
+      document.getElementById('reg-batch').addEventListener('change', updateSelectedBatchFeeUI);
 
       document.getElementById('payment-methods').addEventListener('click', (e) => {
         const btn = e.target.closest('.pay-btn');
@@ -1994,8 +2062,9 @@
       document.getElementById('add-attraction-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const title = document.getElementById('attr-title').value.trim();
+        const icon = document.getElementById('attr-icon').value || 'star';
         const desc = document.getElementById('attr-desc').value.trim();
-        const newAttractions = [...(state.config.attractions || []), { id: 'a_' + Date.now(), title, desc }];
+        const newAttractions = [...(state.config.attractions || []), { id: 'a_' + Date.now(), icon, title, desc }];
         try {
           await saveSiteSettings(state.hero, { ...state.config, attractions: newAttractions });
           e.target.reset();
@@ -2083,18 +2152,34 @@
       document.getElementById('add-batch-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const val = document.getElementById('new-batch-input').value.trim();
+        const feeVal = Number(document.getElementById('new-batch-fee').value || 500);
         if (val) {
           await sb.from('batches').insert([{ name: val }]);
+          const nextFees = { ...(state.config.batch_fees || {}), [val]: feeVal };
+          await saveSiteSettings(state.hero, { ...state.config, batch_fees: nextFees });
           e.target.reset();
+          document.getElementById('new-batch-fee').value = '500';
           await fetchAllData();
-          showToast(`নতুন ব্যাচ "${val}" যুক্ত হয়েছে!`);
+          showToast(`নতুন ব্যাচ "${val}" (৳ ${feeVal}) যুক্ত হয়েছে!`);
         }
       });
 
       document.getElementById('admin-batch-list').addEventListener('click', async (e) => {
+        const saveBtn = e.target.closest('button[data-save-fee]');
+        if (saveBtn) {
+          const bName = saveBtn.dataset.saveFee;
+          const inp = document.querySelector(`input[data-fee-input="${bName}"]`);
+          const newFee = Number(inp ? inp.value : 500);
+          const nextFees = { ...(state.config.batch_fees || {}), [bName]: newFee };
+          await saveSiteSettings(state.hero, { ...state.config, batch_fees: nextFees });
+          await fetchAllData();
+          showToast(`ব্যাচ "${bName}"-এর ফি ৳ ${newFee} সেভ হয়েছে!`);
+          return;
+        }
         const btn = e.target.closest('button[data-del-batch]');
         if (!btn) return;
         const id = btn.dataset.delBatch;
+        const bName = btn.dataset.delBatchName;
         if (String(id).startsWith('b')) {
           state.batches = state.batches.filter(b => b.id !== id);
           renderCMS();
@@ -2102,6 +2187,11 @@
           return;
         }
         await sb.from('batches').delete().eq('id', Number(id));
+        if (bName && state.config.batch_fees) {
+          const nextFees = { ...state.config.batch_fees };
+          delete nextFees[bName];
+          await saveSiteSettings(state.hero, { ...state.config, batch_fees: nextFees });
+        }
         await fetchAllData();
         showToast('ব্যাচ ডিলিট করা হয়েছে।', 'warning');
       });
