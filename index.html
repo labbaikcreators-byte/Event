@@ -11,11 +11,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
+    html, body {
+      max-width: 100%;
+      overflow-x: clip;
+    }
     body {
       font-family: 'Hind Siliguri', 'Inter', sans-serif;
       background-color: #070913;
       color: #e2e8f0;
-      overflow-x: clip;
       transition: background 0.5s ease;
     }
     .font-mono-code {
@@ -121,7 +124,7 @@
     .reveal-left {
       opacity: 0;
       filter: blur(6px);
-      transform: translateX(-70px);
+      transform: translateX(-28px);
       transition: opacity 1s cubic-bezier(0.16, 1, 0.3, 1),
                   transform 1s cubic-bezier(0.16, 1, 0.3, 1),
                   filter 1s cubic-bezier(0.16, 1, 0.3, 1);
@@ -130,7 +133,7 @@
     .reveal-right {
       opacity: 0;
       filter: blur(6px);
-      transform: translateX(70px);
+      transform: translateX(28px);
       transition: opacity 1s cubic-bezier(0.16, 1, 0.3, 1),
                   transform 1s cubic-bezier(0.16, 1, 0.3, 1),
                   filter 1s cubic-bezier(0.16, 1, 0.3, 1);
@@ -261,6 +264,10 @@
 </head>
 <body id="page-body" class="min-h-screen flex flex-col ambient-glow">
   <div id="scroll-progress-bar"></div>
+  <div id="page-loader" class="fixed inset-0 z-50 bg-[#070913] flex flex-col items-center justify-center gap-3 transition-opacity duration-300">
+    <div class="w-10 h-10 rounded-full border-4 border-violet-500/30 border-t-amber-400 animate-spin"></div>
+    <p class="text-xs sm:text-sm text-slate-300 font-medium">লোড হচ্ছে...</p>
+  </div>
 
   <!-- Top Navbar -->
   <header class="bg-[#090d1c]/85 backdrop-blur-md border-b border-white/10 sticky top-0 z-30">
@@ -294,7 +301,7 @@
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
 
   <!-- Main Content -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-8">
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-8 overflow-x-clip">
 
     <!-- ==================== VIEW 1: PUBLIC EVENT & REGISTRATION ==================== -->
     <section id="view-public" class="space-y-8 fade-in">
@@ -313,8 +320,8 @@
           <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div class="space-y-3 max-w-2xl">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-400/20 text-amber-300 border border-amber-400/35">
-                  <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span class="inline-flex items-start gap-2 px-3.5 py-1.5 rounded-2xl text-xs font-semibold bg-amber-400/15 text-amber-200 border border-amber-400/35 leading-relaxed">
+                  <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0 mt-1.5"></span>
                   <span id="hero-badge-el">মেইন আকর্ষণ: কুঁড়েঘর ব্যান্ড লাইভ!</span>
                 </span>
                 <span id="hero-reg-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
@@ -1241,6 +1248,15 @@
         } catch (err) {
           console.error('Supabase fetch error:', err);
         }
+        try {
+          localStorage.setItem('reunion_site_cache_v1', JSON.stringify({
+            hero: state.hero,
+            config: state.config,
+            batches: state.batches,
+            schedule: state.schedule,
+            gallery: state.gallery
+          }));
+        } catch (e) {}
         renderPublic();
         if (state.user) renderAdmin();
       }
@@ -2359,11 +2375,44 @@
         document.querySelectorAll('.attraction-card').forEach(c => { c.style.transform = ''; });
       }, true);
 
+      function hidePageLoader() {
+        const loader = document.getElementById('page-loader');
+        if (!loader) return;
+        loader.style.opacity = '0';
+        setTimeout(() => loader.classList.add('hidden'), 300);
+      }
+
       (async function init() {
-        renderPublic();
-        updateCountdown();
-        if (window.lucide) lucide.createIcons();
-        if (!sb) return;
+        // Load instant cache if available so repeat visitors see real content in 0ms
+        let hasCache = false;
+        try {
+          const cached = localStorage.getItem('reunion_site_cache_v1');
+          if (cached) {
+            const c = JSON.parse(cached);
+            if (c.hero) state.hero = c.hero;
+            if (c.config) state.config = { ...defaultConfig, ...c.config };
+            if (c.batches) state.batches = c.batches;
+            if (c.schedule) state.schedule = c.schedule;
+            if (c.gallery) state.gallery = c.gallery;
+            hasCache = true;
+          }
+        } catch (e) {}
+
+        if (hasCache) {
+          renderPublic();
+          updateCountdown();
+          if (window.lucide) lucide.createIcons();
+          hidePageLoader();
+        }
+
+        if (!sb) {
+          renderPublic();
+          updateCountdown();
+          if (window.lucide) lucide.createIcons();
+          hidePageLoader();
+          return;
+        }
+
         const { data } = await sb.auth.getSession();
         if (data && data.session) {
           let expired = false;
@@ -2382,7 +2431,9 @@
           }
         }
         await fetchAllData();
+        updateCountdown();
         if (window.lucide) lucide.createIcons();
+        hidePageLoader();
       })();
     })();
   </script>
