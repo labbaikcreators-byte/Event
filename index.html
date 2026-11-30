@@ -2371,14 +2371,17 @@
 
         function applySnappedPos(side, topPx) {
           const pad = 18;
-          const w = waWrap.offsetWidth || 54;
           const h = waWrap.offsetHeight || 54;
           const clampedTop = Math.min(Math.max(76, topPx), window.innerHeight - h - pad);
-          const targetLeft = side === 'left' ? pad : Math.max(pad, window.innerWidth - w - pad);
-          waWrap.style.right = 'auto';
           waWrap.style.bottom = 'auto';
-          waWrap.style.left = targetLeft + 'px';
           waWrap.style.top = clampedTop + 'px';
+          if (side === 'left') {
+            waWrap.style.right = 'auto';
+            waWrap.style.left = pad + 'px';
+          } else {
+            waWrap.style.left = 'auto';
+            waWrap.style.right = pad + 'px';
+          }
           waWrap.classList.toggle('wa-side-left', side === 'left');
           try {
             localStorage.setItem('wa_btn_pos', JSON.stringify({ side, top: clampedTop }));
