@@ -320,6 +320,7 @@
       border: 0.4pt dashed #94a3b8;
       overflow: hidden;
       background: #ffffff;
+      container-type: inline-size;
     }
     .coupon-slot img {
       width: 100%;
@@ -327,43 +328,37 @@
       object-fit: cover;
       display: block;
     }
-    .ov-date {
-      position: absolute;
-      left: 13.0%; top: 62.4%; width: 13.0%; height: 3.2%;
-      background: #022255;
-      color: #ffffff;
-      font-family: Arial, sans-serif;
-      font-weight: 700;
-      font-size: 7pt;
-      display: flex; align-items: center; justify-content: flex-start;
-      padding-left: 2px;
-    }
     .ov-gate {
       position: absolute;
-      left: 80.2%; top: 50.3%; width: 16.0%; height: 6.0%;
+      left: 79.8%; top: 50.2%; width: 16.6%; height: 6.2%;
       background: #F8F0DD;
       color: #022255;
       font-family: Arial, sans-serif;
       font-weight: 800;
-      font-size: 6.5pt;
+      font-size: 1.85cqw;
+      line-height: 1;
+      white-space: nowrap;
       display: flex; align-items: center; justify-content: center;
       text-align: center;
-      letter-spacing: -0.2px;
+      letter-spacing: -0.02em;
     }
     .ov-tok {
       position: absolute;
-      top: 93.0%; width: 17.5%; height: 3.6%;
+      top: 93.0%; width: 20.5%; height: 3.6%;
       background: #FCF9F4;
       color: #022255;
       font-family: Arial, sans-serif;
       font-weight: 800;
-      font-size: 5.8pt;
+      font-size: 1.65cqw;
+      line-height: 1;
+      white-space: nowrap;
       display: flex; align-items: center; justify-content: center;
       text-align: center;
+      letter-spacing: -0.01em;
     }
-    .ov-brk { left: 8.2%; }
-    .ov-lun { left: 41.2%; }
-    .ov-cof { left: 74.2%; }
+    .ov-brk { left: 6.8%; }
+    .ov-lun { left: 39.8%; }
+    .ov-cof { left: 72.8%; }
   </style>
 </head>
 <body id="page-body" class="min-h-screen flex flex-col ambient-glow">
@@ -2170,7 +2165,6 @@
             const slotsHtml = chunk.map(item => `
               <div class="coupon-slot">
                 <img src="${COUPON_TEMPLATE_IMG}" alt="Coupon" />
-                <div class="ov-date">30/01/2027</div>
                 <div class="ov-gate">${item.coupon_code}</div>
                 <div class="ov-tok ov-brk">${item.coupon_code}</div>
                 <div class="ov-tok ov-lun">${item.coupon_code}</div>
