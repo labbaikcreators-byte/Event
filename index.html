@@ -993,13 +993,14 @@
 
           <div class="glass-card rounded-2xl p-5 space-y-4">
             <div>
-              <h3 class="font-bold text-white">ব্যাচ ও আলাদা রেজিস্ট্রেশন ফি</h3>
-              <p class="text-xs text-slate-400">প্রতিটি ব্যাচের জন্য আলাদা ফি সেট করতে পারবেন।</p>
+              <h3 class="font-bold text-white">ব্যাচ/ক্যাটাগরি, ফি ও কুপন কোড সেটিং</h3>
+              <p class="text-xs text-slate-400">প্রতিটি ব্যাচ বা ক্যাটাগরির (যেমন: ২০২৩, রানিং ব্যাচ, প্রাক্তন + গেস্ট) জন্য আলাদা ফি এবং কুপন কোডের মাঝের অংশ সেট করতে পারবেন।</p>
             </div>
             <form id="add-batch-form" class="space-y-2.5">
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                <input id="new-batch-input" type="text" required placeholder="ব্যাচ (যেমন: রানিং ব্যাচ)" class="sm:col-span-5 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
-                <input id="new-batch-fee" type="number" required min="0" placeholder="ফি (৳)" value="500" class="sm:col-span-4 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
+                <input id="new-batch-input" type="text" required placeholder="যেমন: ২০২৩, রানিং ব্যাচ বা প্রাক্তন + গেস্ট" class="sm:col-span-4 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
+                <input id="new-batch-coupon-tag" type="text" placeholder="কুপনের মাঝের অংশ (যেমন: RUN)" class="sm:col-span-3 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-emerald-300 text-sm font-mono-code uppercase" />
+                <input id="new-batch-fee" type="number" required min="0" placeholder="ফি (৳)" value="500" class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
                 <button type="submit" class="sm:col-span-3 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
                   যোগ করুন
                 </button>
@@ -1135,6 +1136,7 @@
         reject_subject: 'রেজিস্ট্রেশন বাতিল সংক্রান্ত বিজ্ঞপ্তি',
         reject_body: 'প্রিয় {name} (ব্যাচ: {batch}), দুঃখিত! আপনার প্রদত্ত পেমেন্ট তথ্য (TrxID: {trxId}) যাচাই করে সঠিক না পাওয়ায় আবেদনটি বাতিল করা হয়েছে। সহায়তার জন্য হোয়াটসঅ্যাপ লাইভ সাপোর্টে যোগাযোগ করুন।',
         batch_fees: { '2021': 500, '2022': 500, '2023': 500, '2024': 500 },
+        batch_coupon_tags: {},
         id_required_batches: [],
         attractions: [
           { id: 'a1', icon: 'music', title: 'কুঁড়েঘর ব্যান্ড লাইভ', desc: 'সন্ধ্যা ৬টা থেকে মূল মঞ্চে কুঁড়েঘর ব্যান্ডের এক্সক্লুসিভ লাইভ কনসার্ট।' },
@@ -1611,7 +1613,7 @@
         batchSelect.innerHTML = state.batches.map(b => {
           const f = batchFees[b.name];
           const feeLabel = (f !== undefined && f !== '') ? ` — ৳ ${f}` : '';
-          return `<option value="${b.name}">ব্যাচ ${b.name}${feeLabel}</option>`;
+          return `<option value="${b.name}">${b.name}${feeLabel}</option>`;
         }).join('');
         if (state.batches.some(b => b.name === prevVal)) batchSelect.value = prevVal;
         updateSelectedBatchFeeUI();
@@ -1636,7 +1638,7 @@
         const filterBatch = document.getElementById('filter-batch');
         const curBatch = filterBatch.value || 'ALL';
         filterBatch.innerHTML = `<option value="ALL">সব ব্যাচ</option>` +
-          state.batches.map(b => `<option value="${b.name}">ব্যাচ ${b.name}</option>`).join('');
+          state.batches.map(b => `<option value="${b.name}">${b.name}</option>`).join('');
         filterBatch.value = curBatch;
 
         document.querySelectorAll('.admin-tab-btn').forEach(btn => {
@@ -1726,7 +1728,7 @@
                 <p class="text-[11px] text-slate-500">${r.email}</p>
               </td>
               <td class="py-3 px-3 font-medium text-slate-200">
-                <div>ব্যাচ ${r.batch}</div>
+                <div>${r.batch}</div>
                 ${r.id_card_url ? `<button type="button" data-action="view-id" data-id="${r.id}" class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-400/35 text-[11px] font-bold transition">🪪 আইডি কার্ড দেখুন</button>` : ''}
               </td>
               <td class="py-3 px-3">
@@ -1851,18 +1853,21 @@
         `).join('');
 
         const bFees = state.config.batch_fees || {};
+        const bTags = state.config.batch_coupon_tags || {};
         document.getElementById('admin-batch-list').innerHTML = state.batches.map(b => {
           const curFee = bFees[b.name] !== undefined ? bFees[b.name] : 500;
+          const curTag = bTags[b.name] !== undefined ? bTags[b.name] : '';
           const reqId = isIdCardRequired(b.name);
           return `
-            <div class="p-2.5 rounded-xl bg-slate-900/70 border border-white/10 flex flex-wrap items-center justify-between gap-2">
+            <div data-batch-row class="p-2.5 rounded-xl bg-slate-900/70 border border-white/10 flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
-                <span class="text-sm font-semibold text-white">ব্যাচ ${b.name}</span>
+                <span class="text-sm font-semibold text-white">${b.name}</span>
                 <button type="button" data-toggle-id-req="${b.name}" class="px-2 py-0.5 rounded-full text-[10px] font-bold border transition ${reqId ? 'bg-amber-500/20 text-amber-300 border-amber-400/40' : 'bg-slate-800 text-slate-400 border-slate-700'}">
                   ${reqId ? '🪪 আইডি কার্ড আবশ্যক' : 'আইডি কার্ড ঐচ্ছিক'}
                 </button>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="text" data-tag-input="${b.name}" value="${curTag}" placeholder="${b.name}" title="কুপন কোডের মাঝের অংশ (যেমন: RUN বা 2013)" class="w-24 px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-emerald-300 text-xs font-mono-code uppercase" />
                 <span class="text-xs text-slate-400">৳</span>
                 <input type="number" min="0" data-fee-input="${b.name}" value="${curFee}" class="w-20 px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-amber-300 text-xs font-bold" />
                 <button type="button" data-save-fee="${b.name}" class="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold transition">সেভ</button>
@@ -2109,7 +2114,7 @@
         btn.disabled = false;
         setRegTheme('green');
         document.getElementById('reg-success-msg').textContent =
-          `${name} (ব্যাচ ${batch}) — আপনার তথ্য ডাটাবেস ও Google Sheets-এর "${batch}" ট্যাবে সেভ হয়েছে। পেমেন্ট যাচাইয়ের পর ${email}-এ কুপন কোড পাঠানো হবে।`;
+          `${name} (${batch}) — আপনার তথ্য ডাটাবেস ও Google Sheets-এর "${batch}" ট্যাবে সেভ হয়েছে। পেমেন্ট যাচাইয়ের পর ${email}-এ কুপন কোড পাঠানো হবে।`;
         sucBox.classList.remove('hidden');
         showToast('রেজিস্ট্রেশন সফলভাবে সম্পন্ন হয়েছে!');
         await fetchAllData();
@@ -2142,7 +2147,7 @@
         if (data.status === 'Pending') {
           resBox.innerHTML = `
             <div class="p-4 rounded-xl bg-amber-950/50 border border-amber-500/30 text-sm text-amber-200 space-y-1">
-              <p class="font-bold text-amber-300">${data.name} (ব্যাচ ${data.batch})</p>
+              <p class="font-bold text-amber-300">${data.name} (${data.batch})</p>
               <p>স্ট্যাটাস: <strong>পেমেন্ট যাচাই চলছে (Pending)</strong>।</p>
             </div>`;
         } else if (data.status === 'Rejected') {
@@ -2180,7 +2185,7 @@
 
       function openIdCardModal(reg) {
         document.getElementById('id-modal-info').innerHTML = `
-          <div><strong class="text-white">${reg.name}</strong> • <span class="text-amber-300">ব্যাচ ${reg.batch}</span></div>
+          <div><strong class="text-white">${reg.name}</strong> • <span class="text-amber-300">${reg.batch}</span></div>
           <div class="text-xs text-slate-400">মোবাইল: ${reg.phone} | WA: ${reg.whatsapp || reg.phone} | TrxID: <span class="font-mono-code text-slate-200">${reg.trx_id}</span></div>
         `;
         document.getElementById('id-modal-img').src = reg.id_card_url || '';
@@ -2246,7 +2251,9 @@
             return;
           }
           const prefix = (state.config.coupon_prefix || 'DHCRU').trim().toUpperCase();
-          const batchPrefix = `${prefix}-${reg.batch}-`;
+          const customMid = state.config.batch_coupon_tags && state.config.batch_coupon_tags[reg.batch];
+          const midTag = (customMid && String(customMid).trim() ? String(customMid).trim() : reg.batch).toUpperCase();
+          const batchPrefix = `${prefix}-${midTag}-`;
           const { data: freshRows } = await sb
             .from('registrations')
             .select('coupon_code')
@@ -2544,18 +2551,24 @@
       document.getElementById('add-batch-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const val = document.getElementById('new-batch-input').value.trim();
+        const tagVal = document.getElementById('new-batch-coupon-tag').value.trim().toUpperCase();
         const feeVal = Number(document.getElementById('new-batch-fee').value || 500);
         const reqId = document.getElementById('new-batch-req-id').checked;
         if (val) {
-          await sb.from('batches').insert([{ name: val }]);
+          const exists = state.batches.some(b => b.name === val);
+          if (!exists) {
+            await sb.from('batches').insert([{ name: val }]);
+          }
           const nextFees = { ...(state.config.batch_fees || {}), [val]: feeVal };
+          const nextTags = { ...(state.config.batch_coupon_tags || {}) };
+          if (tagVal) nextTags[val] = tagVal;
           const nextReq = [...(state.config.id_required_batches || [])];
           if (reqId && !nextReq.includes(val)) nextReq.push(val);
-          await saveSiteSettings(state.hero, { ...state.config, batch_fees: nextFees, id_required_batches: nextReq });
+          await saveSiteSettings(state.hero, { ...state.config, batch_fees: nextFees, batch_coupon_tags: nextTags, id_required_batches: nextReq });
           e.target.reset();
           document.getElementById('new-batch-fee').value = '500';
           await fetchAllData();
-          showToast(`নতুন ব্যাচ "${val}" (৳ ${feeVal}) যুক্ত হয়েছে!`);
+          showToast(`"${val}" (৳ ${feeVal}${tagVal ? `, কুপন: ${tagVal}` : ''}) যুক্ত হয়েছে!`);
         }
       });
 
@@ -2569,18 +2582,24 @@
           else curReq.push(bName);
           await saveSiteSettings(state.hero, { ...state.config, id_required_batches: curReq });
           await fetchAllData();
-          showToast(`ব্যাচ "${bName}"-এর আইডি কার্ড সেটিং আপডেট হয়েছে।`);
+          showToast(`"${bName}"-এর আইডি কার্ড সেটিং আপডেট হয়েছে।`);
           return;
         }
         const saveBtn = e.target.closest('button[data-save-fee]');
         if (saveBtn) {
           const bName = saveBtn.dataset.saveFee;
-          const inp = document.querySelector(`input[data-fee-input="${bName}"]`);
+          const row = saveBtn.closest('[data-batch-row]');
+          const inp = row ? row.querySelector('input[data-fee-input]') : null;
+          const tagInp = row ? row.querySelector('input[data-tag-input]') : null;
           const newFee = Number(inp ? inp.value : 500);
+          const newTag = (tagInp ? tagInp.value : '').trim().toUpperCase();
           const nextFees = { ...(state.config.batch_fees || {}), [bName]: newFee };
-          await saveSiteSettings(state.hero, { ...state.config, batch_fees: nextFees });
+          const nextTags = { ...(state.config.batch_coupon_tags || {}) };
+          if (newTag) nextTags[bName] = newTag;
+          else delete nextTags[bName];
+          await saveSiteSettings(state.hero, { ...state.config, batch_fees: nextFees, batch_coupon_tags: nextTags });
           await fetchAllData();
-          showToast(`ব্যাচ "${bName}"-এর ফি ৳ ${newFee} সেভ হয়েছে!`);
+          showToast(`"${bName}"-এর ফি ৳ ${newFee}${newTag ? ` ও কুপন ট্যাগ "${newTag}"` : ''} সেভ হয়েছে!`);
           return;
         }
         const btn = e.target.closest('button[data-del-batch]');
@@ -2594,13 +2613,15 @@
           return;
         }
         await sb.from('batches').delete().eq('id', Number(id));
-        if (bName && state.config.batch_fees) {
-          const nextFees = { ...state.config.batch_fees };
+        if (bName) {
+          const nextFees = { ...(state.config.batch_fees || {}) };
+          const nextTags = { ...(state.config.batch_coupon_tags || {}) };
           delete nextFees[bName];
-          await saveSiteSettings(state.hero, { ...state.config, batch_fees: nextFees });
+          delete nextTags[bName];
+          await saveSiteSettings(state.hero, { ...state.config, batch_fees: nextFees, batch_coupon_tags: nextTags });
         }
         await fetchAllData();
-        showToast('ব্যাচ ডিলিট করা হয়েছে।', 'warning');
+        showToast('ব্যাচ/ক্যাটাগরি ডিলিট করা হয়েছে।', 'warning');
       });
 
       // Admin Realtime Notification (Sound + Bell + Auto-Refresh)
@@ -2641,7 +2662,7 @@
             badge.classList.remove('hidden');
             playNotificationChime();
             const row = payload.new || {};
-            showToast(`নতুন রেজিস্ট্রেশন! ${row.name || ''} (ব্যাচ ${row.batch || ''})`);
+            showToast(`নতুন রেজিস্ট্রেশন! ${row.name || ''} (${row.batch || ''})`);
             await fetchAllData();
           }
         })
