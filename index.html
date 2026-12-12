@@ -546,6 +546,16 @@
               </div>
             </div>
 
+            <!-- Alumni Batch / Guest Reference Info (Conditional) -->
+            <div id="reg-ref-wrap" class="hidden p-4 rounded-xl bg-cyan-950/35 border border-cyan-400/40 space-y-2 fade-in">
+              <label class="block text-sm font-bold text-cyan-300">
+                <i data-lucide="user-check" class="w-4 h-4 inline mr-1"></i>
+                প্রাক্তন ব্যাচ / কার রেফারেন্সে আসছেন *
+              </label>
+              <p class="text-xs text-slate-300">প্রাক্তন শিক্ষার্থী হলে আপনার ব্যাচ লিখুন, অথবা গেস্ট হলে কার বা কোন ব্যাচের রেফারেন্সে আসছেন তা লিখুন।</p>
+              <input id="reg-ref-info" type="text" placeholder="যেমন: ২০১৫ ব্যাচ অথবা করিম (২০১৮ ব্যাচ)-এর রেফারেন্স" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-cyan-500/40 text-white text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-400 transition" />
+            </div>
+
             <!-- Running Batch Student ID Card Upload (Conditional) -->
             <div id="reg-id-card-wrap" class="hidden p-4 rounded-xl bg-amber-950/35 border border-amber-400/40 space-y-2.5 fade-in">
               <div class="flex items-center justify-between gap-2">
@@ -1005,10 +1015,16 @@
                   যোগ করুন
                 </button>
               </div>
-              <label class="inline-flex items-center gap-2 text-xs text-amber-300 cursor-pointer select-none">
-                <input id="new-batch-req-id" type="checkbox" class="rounded border-slate-600 bg-slate-900 text-amber-500 focus:ring-amber-500" />
-                <span>এই ব্যাচের জন্য আইডি কার্ডের ছবি আবশ্যক (রানিং ব্যাচ)</span>
-              </label>
+              <div class="flex flex-wrap gap-4">
+                <label class="inline-flex items-center gap-2 text-xs text-amber-300 cursor-pointer select-none">
+                  <input id="new-batch-req-id" type="checkbox" class="rounded border-slate-600 bg-slate-900 text-amber-500 focus:ring-amber-500" />
+                  <span>আইডি কার্ডের ছবি আবশ্যক (রানিং ব্যাচ)</span>
+                </label>
+                <label class="inline-flex items-center gap-2 text-xs text-cyan-300 cursor-pointer select-none">
+                  <input id="new-batch-req-ref" type="checkbox" class="rounded border-slate-600 bg-slate-900 text-cyan-500 focus:ring-cyan-500" />
+                  <span>ব্যাচ / রেফারেন্স তথ্য আবশ্যক (প্রাক্তন / গেস্ট)</span>
+                </label>
+              </div>
             </form>
             <div id="admin-batch-list" class="space-y-2 pt-1 max-h-56 overflow-y-auto pr-1"></div>
           </div>
@@ -1138,6 +1154,7 @@
         batch_fees: { '2021': 500, '2022': 500, '2023': 500, '2024': 500 },
         batch_coupon_tags: {},
         id_required_batches: [],
+        ref_required_batches: [],
         attractions: [
           { id: 'a1', icon: 'music', title: 'কুঁড়েঘর ব্যান্ড লাইভ', desc: 'সন্ধ্যা ৬টা থেকে মূল মঞ্চে কুঁড়েঘর ব্যান্ডের এক্সক্লুসিভ লাইভ কনসার্ট।' },
           { id: 'a2', icon: 'utensils', title: 'গ্র্যান্ড গালা ডিনার', desc: 'কুপনধারী সবার জন্য স্পেশাল লাঞ্চ, বিকেলের নাস্তা ও রয়্যাল ডিনার।' },
@@ -1729,6 +1746,7 @@
               </td>
               <td class="py-3 px-3 font-medium text-slate-200">
                 <div>${r.batch}</div>
+                ${r.reference_info ? `<div class="text-[11px] text-cyan-300 mt-0.5">📝 ${r.reference_info}</div>` : ''}
                 ${r.id_card_url ? `<button type="button" data-action="view-id" data-id="${r.id}" class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-400/35 text-[11px] font-bold transition">🪪 আইডি কার্ড দেখুন</button>` : ''}
               </td>
               <td class="py-3 px-3">
@@ -1858,12 +1876,16 @@
           const curFee = bFees[b.name] !== undefined ? bFees[b.name] : 500;
           const curTag = bTags[b.name] !== undefined ? bTags[b.name] : '';
           const reqId = isIdCardRequired(b.name);
+          const reqRef = isReferenceRequired(b.name);
           return `
             <div data-batch-row class="p-2.5 rounded-xl bg-slate-900/70 border border-white/10 flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <span class="text-sm font-semibold text-white">${b.name}</span>
                 <button type="button" data-toggle-id-req="${b.name}" class="px-2 py-0.5 rounded-full text-[10px] font-bold border transition ${reqId ? 'bg-amber-500/20 text-amber-300 border-amber-400/40' : 'bg-slate-800 text-slate-400 border-slate-700'}">
                   ${reqId ? '🪪 আইডি কার্ড আবশ্যক' : 'আইডি কার্ড ঐচ্ছিক'}
+                </button>
+                <button type="button" data-toggle-ref-req="${b.name}" class="px-2 py-0.5 rounded-full text-[10px] font-bold border transition ${reqRef ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40' : 'bg-slate-800 text-slate-400 border-slate-700'}">
+                  ${reqRef ? '📝 ব্যাচ/রেফারেন্স অন' : 'ব্যাচ/রেফারেন্স অফ'}
                 </button>
               </div>
               <div class="flex flex-wrap items-center gap-2">
@@ -1945,12 +1967,27 @@
         return lower.includes('running') || batchName.includes('রানিং') || batchName.includes('বর্তমান');
       }
 
+      function isReferenceRequired(batchName) {
+        if (!batchName) return false;
+        const reqList = state.config.ref_required_batches || [];
+        return reqList.includes(batchName);
+      }
+
       function updateSelectedBatchFeeUI() {
         const sel = document.getElementById('reg-batch');
         const batchName = sel ? sel.value : '';
         const feeText = getBatchFeeText(batchName);
         const subFeeEl = document.getElementById('reg-submit-fee');
         if (subFeeEl) subFeeEl.textContent = feeText;
+
+        const refWrap = document.getElementById('reg-ref-wrap');
+        const refInput = document.getElementById('reg-ref-info');
+        if (refWrap && refInput) {
+          const reqRef = isReferenceRequired(batchName);
+          refWrap.classList.toggle('hidden', !reqRef);
+          refInput.required = reqRef;
+          if (!reqRef) refInput.value = '';
+        }
 
         const idWrap = document.getElementById('reg-id-card-wrap');
         const idInput = document.getElementById('reg-id-card');
@@ -2027,6 +2064,16 @@
           return;
         }
 
+        const refInfoInput = document.getElementById('reg-ref-info');
+        const refInfo = isReferenceRequired(batch) && refInfoInput ? refInfoInput.value.trim() : '';
+        if (isReferenceRequired(batch) && !refInfo) {
+          setRegTheme('red');
+          errMsg.textContent = 'দয়া করে আপনার প্রাক্তন ব্যাচ অথবা কার রেফারেন্সে আসছেন তা লিখুন!';
+          errBox.classList.remove('hidden');
+          showToast('ব্যাচ বা রেফারেন্সের তথ্য দিন!', 'error');
+          return;
+        }
+
         const idCardInput = document.getElementById('reg-id-card');
         const idCardFile = idCardInput && idCardInput.files ? idCardInput.files[0] : null;
         if (isIdCardRequired(batch) && !idCardFile) {
@@ -2083,10 +2130,17 @@
           name, batch, phone, whatsapp, email,
           method: state.selectedPayment, sender, trx_id,
           status: 'Pending', coupon_code: '',
+          ...(refInfo ? { reference_info: refInfo } : {}),
           ...(id_card_url ? { id_card_url } : {})
         };
 
-        const { error } = await sb.from('registrations').insert([payload]);
+        let { error } = await sb.from('registrations').insert([payload]);
+        if (error && refInfo && /reference_info|schema cache|column/i.test(error.message || '')) {
+          const fallbackPayload = { ...payload, sender: `${sender} | রেফারেন্স: ${refInfo}` };
+          delete fallbackPayload.reference_info;
+          const retryRes = await sb.from('registrations').insert([fallbackPayload]);
+          error = retryRes.error;
+        }
         btn.innerHTML = origBtnHtml;
         if (error) {
           setRegTheme('red');
@@ -2099,7 +2153,10 @@
 
         await syncToGoogleSheet({
           name, batch, phone, whatsapp, email,
-          method: state.selectedPayment, sender, trxId: trx_id,
+          method: state.selectedPayment,
+          sender: refInfo ? `${sender} | রেফারেন্স: ${refInfo}` : sender,
+          reference: refInfo,
+          trxId: trx_id,
           status: 'Pending', couponCode: ''
         });
         sendCouponEmail({
@@ -2162,7 +2219,7 @@
                 <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-600 text-white">Confirmed</span>
               </div>
               <p class="text-lg font-bold text-white">${data.name}</p>
-              <p class="text-xs text-slate-300">ব্যাচ: ${data.batch} • মোবাইল: ${data.phone}</p>
+              <p class="text-xs text-slate-300">ব্যাচ/ক্যাটাগরি: ${data.batch}${data.reference_info ? ` (${data.reference_info})` : ''} • মোবাইল: ${data.phone}</p>
               <div class="bg-slate-950/80 rounded-xl p-3 border border-emerald-500/30 flex items-center justify-between">
                 <span class="text-xs text-slate-400">কুপন কোড:</span>
                 <span class="font-mono-code text-lg font-bold text-emerald-300">${data.coupon_code}</span>
@@ -2185,7 +2242,7 @@
 
       function openIdCardModal(reg) {
         document.getElementById('id-modal-info').innerHTML = `
-          <div><strong class="text-white">${reg.name}</strong> • <span class="text-amber-300">${reg.batch}</span></div>
+          <div><strong class="text-white">${reg.name}</strong> • <span class="text-amber-300">${reg.batch}</span>${reg.reference_info ? ` <span class="text-cyan-300 text-xs">(${reg.reference_info})</span>` : ''}</div>
           <div class="text-xs text-slate-400">মোবাইল: ${reg.phone} | WA: ${reg.whatsapp || reg.phone} | TrxID: <span class="font-mono-code text-slate-200">${reg.trx_id}</span></div>
         `;
         document.getElementById('id-modal-img').src = reg.id_card_url || '';
@@ -2554,6 +2611,7 @@
         const tagVal = document.getElementById('new-batch-coupon-tag').value.trim().toUpperCase();
         const feeVal = Number(document.getElementById('new-batch-fee').value || 500);
         const reqId = document.getElementById('new-batch-req-id').checked;
+        const reqRef = document.getElementById('new-batch-req-ref').checked;
         if (val) {
           const exists = state.batches.some(b => b.name === val);
           if (!exists) {
@@ -2564,7 +2622,9 @@
           if (tagVal) nextTags[val] = tagVal;
           const nextReq = [...(state.config.id_required_batches || [])];
           if (reqId && !nextReq.includes(val)) nextReq.push(val);
-          await saveSiteSettings(state.hero, { ...state.config, batch_fees: nextFees, batch_coupon_tags: nextTags, id_required_batches: nextReq });
+          const nextRefReq = [...(state.config.ref_required_batches || [])];
+          if (reqRef && !nextRefReq.includes(val)) nextRefReq.push(val);
+          await saveSiteSettings(state.hero, { ...state.config, batch_fees: nextFees, batch_coupon_tags: nextTags, id_required_batches: nextReq, ref_required_batches: nextRefReq });
           e.target.reset();
           document.getElementById('new-batch-fee').value = '500';
           await fetchAllData();
@@ -2583,6 +2643,19 @@
           await saveSiteSettings(state.hero, { ...state.config, id_required_batches: curReq });
           await fetchAllData();
           showToast(`"${bName}"-এর আইডি কার্ড সেটিং আপডেট হয়েছে।`);
+          return;
+        }
+        const toggleRefBtn = e.target.closest('button[data-toggle-ref-req]');
+        if (toggleRefBtn) {
+          const bName = toggleRefBtn.dataset.toggleRefReq;
+          const curRef = [...(state.config.ref_required_batches || [])];
+          const idx = curRef.indexOf(bName);
+          const turningOn = idx < 0;
+          if (idx >= 0) curRef.splice(idx, 1);
+          else curRef.push(bName);
+          await saveSiteSettings(state.hero, { ...state.config, ref_required_batches: curRef });
+          await fetchAllData();
+          showToast(`"${bName}"-এর ব্যাচ/রেফারেন্স অপশন ${turningOn ? 'চালু' : 'বন্ধ'} করা হয়েছে।`);
           return;
         }
         const saveBtn = e.target.closest('button[data-save-fee]');
