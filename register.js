@@ -1,0 +1,171 @@
+export default async function handler(req, res) {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://ypcsoqcfqjhywrscteao.supabase.co').replace(/\/+$/, '');
+  const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const TURNSTILE_SECRET = process.env.TURNSTILE_SECRET_KEY;
+
+  if (!SERVICE_KEY) {
+    return res.status(500).json({ error: 'সার্ভারে SUPABASE_SERVICE_ROLE_KEY সেট করা নেই (Vercel Environment Variables চেক করুন)।' });
+  }
+  if (!TURNSTILE_SECRET) {
+    return res.status(500).json({ error: 'সার্ভারে TURNSTILE_SECRET_KEY সেট করা নেই (Vercel Environment Variables চেক করুন)।' });
+  }
+
+  try {
+    const body = req.body || {};
+    const name = String(body.name || '').trim();
+    const batch = String(body.batch || '').trim();
+    const phone = String(body.phone || '').trim();
+    const whatsapp = String(body.whatsapp || '').trim();
+    const email = String(body.email || '').trim().toLowerCase();
+    const method = String(body.method || '').trim();
+    const sender = String(body.sender || '').trim();
+    const trx_id = String(body.trx_id || '').trim().toUpperCase();
+    const reference_info = String(body.reference_info || '').trim();
+    const id_card_url = String(body.id_card_url || '').trim();
+    const honeypot = String(body.website || '').trim();
+    const turnstileToken = String(body.turnstileToken || '').trim();
+
+    // 1. Silent honeypot trap for bots
+    if (honeypot) {
+      return res.status(400).json({ error: 'Invalid submission.' });
+    }
+
+    // 2. Verify Cloudflare Turnstile CAPTCHA token
+    if (!turnstileToken) {
+      return res.status(400).json({ error: 'দয়া করে নিরাপত্তা যাচাই (CAPTCHA) সম্পন্ন করুন।' });
+    }
+
+    const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    const formData = new URLSearchParams();
+    formData.append('secret', TURNSTILE_SECRET);
+    formData.append('response', turnstileToken);
+    if (ip) formData.append('remoteip', ip);
+
+    const verifyRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: formData.toString()
+    });
+    const verifyData = await verifyRes.json();
+    if (!verifyData.success) {
+      return res.status(403).json({ error: 'নিরাপত্তা যাচাই (CAPTCHA) ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' });
+    }
+
+    // 3. Strict server-side field validation
+    if (!name || name.length < 3 || name.length > 100) {
+      return res.status(400).json({ error: 'সঠিক পূর্ণ নাম লিখুন (কমপক্ষে ৩ অক্ষর)।' });
+    }
+    if (/hacked|test_temp|spam/i.test(name) || /hacked|test_temp/i.test(batch)) {
+      return res.status(400).json({ error: 'অবৈধ নাম বা ব্যাচ।' });
+    }
+    if (!/^01[3-9][0-9]{8}$/.test(phone)) {
+      return res.status(400).json({ error: 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।' });
+    }
+    if (!whatsapp || whatsapp.length < 10) {
+      return res.status(400).json({ error: 'সঠিক হোয়াটসঅ্যাপ নম্বর দিন।' });
+    }
+    if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)
+        || /@test\.local$|^hacked\.|^mdm\d+@gmail\.com$/i.test(email)) {
+      return res.status(400).json({ error: 'সঠিক Gmail / ইমেইল ঠিকানা দিন।' });
+    }
+    if (!['bKash', 'Nagad', 'Rocket', 'Bank'].includes(method)) {
+      return res.status(400).json({ error: 'সঠিক পেমেন্ট মাধ্যম নির্বাচন করুন।' });
+    }
+    if (!sender || sender.length < 4 || sender.length > 120) {
+      return res.status(400).json({ error: 'প্রেরকের নম্বর বা অ্যাকাউন্টের তথ্য সঠিকভাবে দিন।' });
+    }
+    if (!trx_id || trx_id.length < 4 || trx_id.length > 50 || /^SPAM/i.test(trx_id)) {
+      return res.status(400).json({ error: 'সঠিক Transaction ID (TrxID) দিন।' });
+    }
+
+    const sbHeaders = {
+      apikey: SERVICE_KEY,
+      Authorization: `Bearer ${SERVICE_KEY}`,
+      'Content-Type': 'application/json'
+    };
+
+    // 4. Verify batch exists in Supabase batches table
+    const batchRes = await fetch(
+      `${SUPABASE_URL}/rest/v1/batches?name=eq.${encodeURIComponent(batch)}&select=name&limit=1`,
+      { headers: sbHeaders }
+    );
+    if (!batchRes.ok) {
+      return res.status(500).json({ error: 'ব্যাচ যাচাই করা যায়নি।' });
+    }
+    const batchRows = await batchRes.json();
+    if (!Array.isArray(batchRows) || batchRows.length === 0) {
+      return res.status(400).json({ error: 'নির্বাচিত ব্যাচটি বৈধ নয়।' });
+    }
+
+    // 5. Server-side duplicate check (Phone / Email / TrxID)
+    const orQuery = `phone.eq.${encodeURIComponent(phone)},email.ilike.${encodeURIComponent(email)},trx_id.eq.${encodeURIComponent(trx_id)}`;
+    const dupRes = await fetch(
+      `${SUPABASE_URL}/rest/v1/registrations?select=id,status,coupon_code&or=(${orQuery})&limit=1`,
+      { headers: sbHeaders }
+    );
+    if (dupRes.ok) {
+      const dupRows = await dupRes.json();
+      if (Array.isArray(dupRows) && dupRows.length > 0) {
+        const ex = dupRows[0];
+        const msg = ex.coupon_code
+          ? `এই মোবাইল নম্বর, Gmail বা TrxID দিয়ে ইতিমধ্যেই রেজিস্ট্রেশন ও কুপন (${ex.coupon_code}) ইস্যু করা আছে! একজনের জন্য একটিই কুপন প্রযোজ্য।`
+          : 'এই মোবাইল নম্বর, Gmail অথবা TrxID দিয়ে ইতিমধ্যেই একটি আবেদন জমা আছে!';
+        return res.status(409).json({ error: msg });
+      }
+    }
+
+    // 6. Insert safely with forced Pending status and empty coupon_code
+    const payload = {
+      name,
+      batch,
+      phone,
+      whatsapp,
+      email,
+      method,
+      sender,
+      trx_id,
+      status: 'Pending',
+      coupon_code: '',
+      ...(reference_info ? { reference_info } : {}),
+      ...(id_card_url ? { id_card_url } : {})
+    };
+
+    let insertRes = await fetch(`${SUPABASE_URL}/rest/v1/registrations`, {
+      method: 'POST',
+      headers: { ...sbHeaders, Prefer: 'return=minimal' },
+      body: JSON.stringify(payload)
+    });
+
+    // Fallback if reference_info column does not exist yet
+    if (!insertRes.ok && reference_info) {
+      const errText = await insertRes.text();
+      if (/reference_info|schema cache|column/i.test(errText)) {
+        const fallbackPayload = { ...payload, sender: `${sender} | রেফারেন্স: ${reference_info}` };
+        delete fallbackPayload.reference_info;
+        insertRes = await fetch(`${SUPABASE_URL}/rest/v1/registrations`, {
+          method: 'POST',
+          headers: { ...sbHeaders, Prefer: 'return=minimal' },
+          body: JSON.stringify(fallbackPayload)
+        });
+      } else {
+        return res.status(400).json({ error: 'রেজিস্ট্রেশন সেভ করতে সমস্যা হয়েছে: ' + errText });
+      }
+    }
+
+    if (!insertRes.ok) {
+      const errText = await insertRes.text();
+      if (/duplicate|unique|23505/i.test(errText)) {
+        return res.status(409).json({ error: 'এই মোবাইল নম্বর, Gmail অথবা TrxID দিয়ে ইতিমধ্যেই একটি আবেদন জমা আছে!' });
+      }
+      return res.status(400).json({ error: 'রেজিস্ট্রেশন সেভ করতে সমস্যা হয়েছে।' });
+    }
+
+    return res.status(200).json({ ok: true });
+  } catch (err) {
+    return res.status(500).json({ error: 'সার্ভার ত্রুটি: ' + (err.message || 'Unknown error') });
+  }
+}
