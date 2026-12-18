@@ -3,9 +3,12 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://ypcsoqcfqjhywrscteao.supabase.co').replace(/\/+$/, '');
-  const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const TURNSTILE_SECRET = process.env.TURNSTILE_SECRET_KEY;
+  let SUPABASE_URL = String(process.env.SUPABASE_URL || 'https://ypcsoqcfqjhywrscteao.supabase.co').trim().replace(/\/+$/, '');
+  if (!/^https?:\/\//i.test(SUPABASE_URL)) {
+    SUPABASE_URL = 'https://' + SUPABASE_URL;
+  }
+  const SERVICE_KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const TURNSTILE_SECRET = String(process.env.TURNSTILE_SECRET_KEY || '').trim();
 
   if (!SERVICE_KEY) {
     return res.status(500).json({ error: 'সার্ভারে SUPABASE_SERVICE_ROLE_KEY সেট করা নেই (Vercel Environment Variables চেক করুন)।' });
@@ -82,11 +85,14 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'সঠিক Transaction ID (TrxID) দিন।' });
     }
 
+    // Support both legacy JWT service_role key (eyJ...) and new sb_secret_... key
     const sbHeaders = {
       apikey: SERVICE_KEY,
-      Authorization: `Bearer ${SERVICE_KEY}`,
       'Content-Type': 'application/json'
     };
+    if (SERVICE_KEY.startsWith('eyJ')) {
+      sbHeaders.Authorization = `Bearer ${SERVICE_KEY}`;
+    }
 
     // 4. Verify batch exists in Supabase batches table
     const batchRes = await fetch(
@@ -94,7 +100,10 @@ export default async function handler(req, res) {
       { headers: sbHeaders }
     );
     if (!batchRes.ok) {
-      return res.status(500).json({ error: 'ব্যাচ যাচাই করা যায়নি।' });
+      const errBody = await batchRes.text().catch(() => '');
+      return res.status(500).json({
+        error: `ব্যাচ যাচাই করা যায়নি (HTTP ${batchRes.status}): ${errBody.slice(0, 180)}`
+      });
     }
     const batchRows = await batchRes.json();
     if (!Array.isArray(batchRows) || batchRows.length === 0) {
@@ -152,7 +161,7 @@ export default async function handler(req, res) {
           body: JSON.stringify(fallbackPayload)
         });
       } else {
-        return res.status(400).json({ error: 'রেজিস্ট্রেশন সেভ করতে সমস্যা হয়েছে: ' + errText });
+        return res.status(400).json({ error: `রেজিস্ট্রেশন সেভ করতে সমস্যা হয়েছে (HTTP ${insertRes.status}): ${errText.slice(0, 180)}` });
       }
     }
 
@@ -161,7 +170,7 @@ export default async function handler(req, res) {
       if (/duplicate|unique|23505/i.test(errText)) {
         return res.status(409).json({ error: 'এই মোবাইল নম্বর, Gmail অথবা TrxID দিয়ে ইতিমধ্যেই একটি আবেদন জমা আছে!' });
       }
-      return res.status(400).json({ error: 'রেজিস্ট্রেশন সেভ করতে সমস্যা হয়েছে।' });
+      return res.status(400).json({ error: `রেজিস্ট্রেশন সেভ করতে সমস্যা হয়েছে (HTTP ${insertRes.status}): ${errText.slice(0, 180)}` });
     }
 
     return res.status(200).json({ ok: true });
