@@ -1087,7 +1087,26 @@
         <input id="admin-pin-input" type="password" required placeholder="পাসওয়ার্ড" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-violet-500" />
         <p id="admin-login-error" class="hidden text-xs text-rose-400 font-medium"></p>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-semibold text-sm transition">
-          লগইন করুন
+          পরবর্তী ধাপ (2FA যাচাই)
+        </button>
+      </form>
+
+      <!-- Step 2: Mandatory 2FA (Google Authenticator / TOTP) -->
+      <form id="admin-mfa-form" class="hidden space-y-3">
+        <div id="admin-mfa-enroll-box" class="hidden p-3 rounded-xl bg-slate-900/90 border border-amber-400/40 space-y-2 text-center">
+          <p class="text-xs font-bold text-amber-300">প্রথমবার 2FA সেটআপ</p>
+          <p class="text-[11px] text-slate-300">Google Authenticator অ্যাপ দিয়ে QR কোডটি স্ক্যান করুন অথবা নিচের কীটি যোগ করুন:</p>
+          <img id="admin-mfa-qr" src="" alt="2FA QR Code" class="w-40 h-40 mx-auto rounded-lg bg-white p-1.5" />
+          <div class="text-[11px] font-mono-code text-emerald-300 break-all bg-slate-950 rounded-lg px-2 py-1" id="admin-mfa-secret"></div>
+        </div>
+        <p id="admin-mfa-prompt" class="text-xs text-slate-300 text-center">Google Authenticator অ্যাপ থেকে ৬ ডিজিটের কোডটি লিখুন:</p>
+        <input id="admin-mfa-code" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required placeholder="000000" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-emerald-500/50 text-white text-center text-lg tracking-[0.35em] font-mono-code focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+        <p id="admin-mfa-error" class="hidden text-xs text-rose-400 font-medium text-center"></p>
+        <button id="admin-mfa-submit" type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm transition">
+          যাচাই করে প্রবেশ করুন
+        </button>
+        <button id="admin-mfa-cancel" type="button" class="w-full py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition">
+          বাতিল করুন
         </button>
       </form>
     </div>
@@ -1226,6 +1245,15 @@
         el.textContent = msg;
         container.appendChild(el);
         setTimeout(() => el.remove(), 3500);
+      }
+
+      function escapeHtml(val) {
+        return String(val ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
       }
 
       function copyText(text, label) {
@@ -1461,8 +1489,8 @@
 
           if (regRes.data) state.registrations = regRes.data;
           if (batchRes.data && batchRes.data.length) state.batches = batchRes.data;
-          if (schRes.data && schRes.data.length) state.schedule = schRes.data;
-          if (galRes.data && galRes.data.length) state.gallery = galRes.data;
+          if (Array.isArray(schRes.data)) state.schedule = schRes.data;
+          if (Array.isArray(galRes.data)) state.gallery = galRes.data;
           if (setRes.data) {
             state.hero = {
               hero_badge: setRes.data.hero_badge || defaultHero.hero_badge,
@@ -1479,7 +1507,8 @@
           console.error('Supabase fetch error:', err);
         }
         try {
-          localStorage.setItem('reunion_site_cache_v1', JSON.stringify({
+          localStorage.removeItem('reunion_site_cache_v1');
+          localStorage.setItem('reunion_site_cache_v2', JSON.stringify({
             hero: state.hero,
             config: state.config,
             batches: state.batches,
@@ -1758,18 +1787,18 @@
           return `
             <tr class="${rowTint} transition-colors">
               <td class="py-3 px-3">
-                <p class="font-semibold text-white">${r.name}</p>
-                <p class="text-xs text-slate-400">মোবাইল: ${r.phone} | WA: ${r.whatsapp || r.phone}</p>
-                <p class="text-[11px] text-slate-500">${r.email}</p>
+                <p class="font-semibold text-white">${escapeHtml(r.name)}</p>
+                <p class="text-xs text-slate-400">মোবাইল: ${escapeHtml(r.phone)} | WA: ${escapeHtml(r.whatsapp || r.phone)}</p>
+                <p class="text-[11px] text-slate-500">${escapeHtml(r.email)}</p>
               </td>
               <td class="py-3 px-3 font-medium text-slate-200">
-                <div>${r.batch}</div>
-                ${r.reference_info ? `<div class="text-[11px] text-cyan-300 mt-0.5">📝 ${r.reference_info}</div>` : ''}
+                <div>${escapeHtml(r.batch)}</div>
+                ${r.reference_info ? `<div class="text-[11px] text-cyan-300 mt-0.5">📝 ${escapeHtml(r.reference_info)}</div>` : ''}
                 ${r.id_card_url ? `<button type="button" data-action="view-id" data-id="${r.id}" class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-400/35 text-[11px] font-bold transition">🪪 আইডি কার্ড দেখুন</button>` : ''}
               </td>
               <td class="py-3 px-3">
-                <span class="text-xs font-semibold text-amber-300">${r.method}</span>
-                <p class="font-mono-code text-xs text-slate-400">${r.trx_id}</p>
+                <span class="text-xs font-semibold text-amber-300">${escapeHtml(r.method)}</span>
+                <p class="font-mono-code text-xs text-slate-400">${escapeHtml(r.trx_id)}</p>
               </td>
               <td class="py-3 px-3">${badge}</td>
               <td class="py-3 px-3">${couponHtml}</td>
@@ -1934,9 +1963,32 @@
         }
       });
 
-      document.getElementById('close-admin-modal').addEventListener('click', () => {
-        document.getElementById('admin-modal').classList.add('hidden');
+      let pendingMfaUser = null;
+      let pendingMfaFactorId = null;
+
+      function resetAdminModalUI() {
+        document.getElementById('admin-login-form').classList.remove('hidden');
+        document.getElementById('admin-mfa-form').classList.add('hidden');
+        document.getElementById('admin-mfa-enroll-box').classList.add('hidden');
         document.getElementById('admin-login-error').classList.add('hidden');
+        document.getElementById('admin-mfa-error').classList.add('hidden');
+        document.getElementById('admin-mfa-code').value = '';
+        pendingMfaUser = null;
+        pendingMfaFactorId = null;
+      }
+
+      document.getElementById('close-admin-modal').addEventListener('click', async () => {
+        document.getElementById('admin-modal').classList.add('hidden');
+        if (pendingMfaUser && !state.user) {
+          await sb.auth.signOut();
+        }
+        resetAdminModalUI();
+      });
+
+      document.getElementById('admin-mfa-cancel').addEventListener('click', async () => {
+        await sb.auth.signOut();
+        state.user = null;
+        resetAdminModalUI();
       });
 
       document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
@@ -1952,12 +2004,82 @@
           errEl.classList.remove('hidden');
           return;
         }
-        state.user = data.user;
-        document.getElementById('admin-modal').classList.add('hidden');
         document.getElementById('admin-pin-input').value = '';
+        pendingMfaUser = data.user;
+
+        // Check Supabase Authenticator 2FA (TOTP)
+        const { data: factorsData, error: fErr } = await sb.auth.mfa.listFactors();
+        if (fErr) {
+          errEl.textContent = '2FA যাচাই শুরু করা যায়নি: ' + fErr.message;
+          errEl.classList.remove('hidden');
+          await sb.auth.signOut();
+          pendingMfaUser = null;
+          return;
+        }
+
+        const verifiedTotp = (factorsData.totp || []).find(f => f.status === 'verified');
+        document.getElementById('admin-login-form').classList.add('hidden');
+        document.getElementById('admin-mfa-form').classList.remove('hidden');
+        document.getElementById('admin-mfa-error').classList.add('hidden');
+        document.getElementById('admin-mfa-code').value = '';
+
+        if (verifiedTotp) {
+          pendingMfaFactorId = verifiedTotp.id;
+          document.getElementById('admin-mfa-enroll-box').classList.add('hidden');
+          document.getElementById('admin-mfa-prompt').textContent = 'Google Authenticator অ্যাপ থেকে ৬ ডিজিটের কোডটি লিখুন:';
+        } else {
+          // Clean up any stale unverified factor before enrolling fresh
+          const stale = (factorsData.totp || []).filter(f => f.status !== 'verified');
+          for (const s of stale) {
+            try { await sb.auth.mfa.unenroll({ factorId: s.id }); } catch (e) {}
+          }
+          const { data: enrollData, error: eErr } = await sb.auth.mfa.enroll({
+            factorType: 'totp',
+            friendlyName: 'Reunion 2027 Admin 2FA'
+          });
+          if (eErr || !enrollData) {
+            document.getElementById('admin-mfa-error').textContent = '2FA QR তৈরি করা যায়নি: ' + (eErr ? eErr.message : '');
+            document.getElementById('admin-mfa-error').classList.remove('hidden');
+            return;
+          }
+          pendingMfaFactorId = enrollData.id;
+          document.getElementById('admin-mfa-qr').src = enrollData.totp.qr_code;
+          document.getElementById('admin-mfa-secret').textContent = enrollData.totp.secret;
+          document.getElementById('admin-mfa-enroll-box').classList.remove('hidden');
+          document.getElementById('admin-mfa-prompt').textContent = 'অ্যাপে স্ক্যান করার পর ৬ ডিজিটের কোডটি লিখে নিশ্চিত করুন:';
+        }
+        setTimeout(() => document.getElementById('admin-mfa-code').focus(), 120);
+      });
+
+      document.getElementById('admin-mfa-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const code = document.getElementById('admin-mfa-code').value.trim();
+        const errEl = document.getElementById('admin-mfa-error');
+        const btn = document.getElementById('admin-mfa-submit');
+        errEl.classList.add('hidden');
+        if (!pendingMfaFactorId || !/^[0-9]{6}$/.test(code)) {
+          errEl.textContent = 'সঠিক ৬ ডিজিটের কোড লিখুন।';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        btn.disabled = true;
+        const { error } = await sb.auth.mfa.challengeAndVerify({
+          factorId: pendingMfaFactorId,
+          code
+        });
+        btn.disabled = false;
+        if (error) {
+          errEl.textContent = 'কোডটি ভুল বা মেয়াদোত্তীর্ণ! নতুন কোড দিন।';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        state.user = pendingMfaUser;
+        document.getElementById('admin-modal').classList.add('hidden');
+        resetAdminModalUI();
+        startAdminTimer();
         await fetchAllData();
         switchMainView('admin');
-        showToast('অ্যাডমিন পোর্টালে স্বাগতম!');
+        showToast('2FA যাচাই সফল! অ্যাডমিন পোর্টালে স্বাগতম।');
       });
 
       document.getElementById('btn-admin-logout').addEventListener('click', async () => {
@@ -2250,12 +2372,20 @@
           resBox.innerHTML = `<p class="text-sm text-rose-400">দয়া করে মোবাইল নম্বর বা কুপন কোড লিখুন।</p>`;
           return;
         }
-        const { data } = await sb
-          .from('registrations')
-          .select('*')
-          .or(`phone.eq.${q},whatsapp.eq.${q},coupon_code.ilike.${q}`)
-          .limit(1)
-          .maybeSingle();
+        let data = null;
+        try {
+          const chkRes = await fetch('/api/check-coupon', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query: q })
+          });
+          const chkJson = await chkRes.json().catch(() => ({}));
+          if (chkRes.ok && chkJson.found) data = chkJson.data;
+        } catch (err) {
+          cardWrap.classList.add('reg-theme-red');
+          resBox.innerHTML = `<div class="p-4 rounded-xl bg-rose-950/40 border border-rose-500/30 text-sm text-rose-200">সার্ভারের সাথে সংযোগ করা যায়নি। একটু পরে আবার চেষ্টা করুন।</div>`;
+          return;
+        }
 
         if (!data) {
           cardWrap.classList.add('reg-theme-red');
@@ -2265,7 +2395,7 @@
         if (data.status === 'Pending') {
           resBox.innerHTML = `
             <div class="p-4 rounded-xl bg-amber-950/50 border border-amber-500/30 text-sm text-amber-200 space-y-1">
-              <p class="font-bold text-amber-300">${data.name} (${data.batch})</p>
+              <p class="font-bold text-amber-300">${escapeHtml(data.name)} (${escapeHtml(data.batch)})</p>
               <p>স্ট্যাটাস: <strong>পেমেন্ট যাচাই চলছে (Pending)</strong>।</p>
             </div>`;
         } else if (data.status === 'Rejected') {
@@ -2279,11 +2409,11 @@
                 <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">অফিশিয়াল ইভেন্ট কুপন স্লিপ</span>
                 <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-600 text-white">Confirmed</span>
               </div>
-              <p class="text-lg font-bold text-white">${data.name}</p>
-              <p class="text-xs text-slate-300">ব্যাচ/ক্যাটাগরি: ${data.batch}${data.reference_info ? ` (${data.reference_info})` : ''} • মোবাইল: ${data.phone}</p>
+              <p class="text-lg font-bold text-white">${escapeHtml(data.name)}</p>
+              <p class="text-xs text-slate-300">ব্যাচ/ক্যাটাগরি: ${escapeHtml(data.batch)}${data.reference_info ? ` (${escapeHtml(data.reference_info)})` : ''} • মোবাইল: ${escapeHtml(data.phone_masked || '')}</p>
               <div class="bg-slate-950/80 rounded-xl p-3 border border-emerald-500/30 flex items-center justify-between">
                 <span class="text-xs text-slate-400">কুপন কোড:</span>
-                <span class="font-mono-code text-lg font-bold text-emerald-300">${data.coupon_code}</span>
+                <span class="font-mono-code text-lg font-bold text-emerald-300">${escapeHtml(data.coupon_code)}</span>
               </div>
               <p class="text-xs text-slate-300">হার্ড কপি স্ট্যাটাস: <strong class="text-emerald-300">${data.hard_copy_collected ? 'ইতিমধ্যে সংগৃহীত' : 'বুথ থেকে সংগ্রহযোগ্য'}</strong></p>
             </div>`;
@@ -2303,8 +2433,8 @@
 
       function openIdCardModal(reg) {
         document.getElementById('id-modal-info').innerHTML = `
-          <div><strong class="text-white">${reg.name}</strong> • <span class="text-amber-300">${reg.batch}</span>${reg.reference_info ? ` <span class="text-cyan-300 text-xs">(${reg.reference_info})</span>` : ''}</div>
-          <div class="text-xs text-slate-400">মোবাইল: ${reg.phone} | WA: ${reg.whatsapp || reg.phone} | TrxID: <span class="font-mono-code text-slate-200">${reg.trx_id}</span></div>
+          <div><strong class="text-white">${escapeHtml(reg.name)}</strong> • <span class="text-amber-300">${escapeHtml(reg.batch)}</span>${reg.reference_info ? ` <span class="text-cyan-300 text-xs">(${escapeHtml(reg.reference_info)})</span>` : ''}</div>
+          <div class="text-xs text-slate-400">মোবাইল: ${escapeHtml(reg.phone)} | WA: ${escapeHtml(reg.whatsapp || reg.phone)} | TrxID: <span class="font-mono-code text-slate-200">${escapeHtml(reg.trx_id)}</span></div>
         `;
         document.getElementById('id-modal-img').src = reg.id_card_url || '';
         const acts = document.getElementById('id-modal-actions');
@@ -3046,7 +3176,8 @@
         // Load instant cache if available so repeat visitors see real content in 0ms
         let hasCache = false;
         try {
-          const cached = localStorage.getItem('reunion_site_cache_v1');
+          localStorage.removeItem('reunion_site_cache_v1');
+          const cached = localStorage.getItem('reunion_site_cache_v2');
           if (cached) {
             const c = JSON.parse(cached);
             if (c.hero) state.hero = c.hero;
@@ -3082,7 +3213,12 @@
               expired = true;
             }
           } catch (e) {}
-          if (expired) {
+          let isAal2 = false;
+          try {
+            const { data: aalData } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+            isAal2 = Boolean(aalData && aalData.currentLevel === 'aal2');
+          } catch (e) {}
+          if (expired || !isAal2) {
             await sb.auth.signOut();
             state.user = null;
           } else {
