@@ -43,6 +43,11 @@ export default async function handler(req, res) {
     }
 
     const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    const rawCity = String(req.headers['x-vercel-ip-city'] || '').trim();
+    const city = rawCity ? decodeURIComponent(rawCity) : '';
+    const country = String(req.headers['x-vercel-ip-country'] || '').trim();
+    const locParts = [city, country].filter(Boolean).join(', ');
+    const reg_location = locParts ? `${locParts}${ip ? ` (${ip})` : ''}` : (ip || '');
     const formData = new URLSearchParams();
     formData.append('secret', TURNSTILE_SECRET);
     formData.append('response', turnstileToken);
@@ -182,7 +187,8 @@ export default async function handler(req, res) {
       status: 'Pending',
       coupon_code: '',
       ...(reference_info ? { reference_info } : {}),
-      ...(id_card_url ? { id_card_url } : {})
+      ...(id_card_url ? { id_card_url } : {}),
+      ...(reg_location ? { reg_location } : {})
     };
 
     let insertRes = await fetch(`${SUPABASE_URL}/rest/v1/registrations`, {
@@ -191,12 +197,16 @@ export default async function handler(req, res) {
       body: JSON.stringify(payload)
     });
 
-    // Fallback if reference_info column does not exist yet
-    if (!insertRes.ok && reference_info) {
+    // Fallback if optional columns (reg_location / reference_info) do not exist yet
+    if (!insertRes.ok && (reference_info || reg_location)) {
       const errText = await insertRes.text();
-      if (/reference_info|schema cache|column/i.test(errText)) {
-        const fallbackPayload = { ...payload, sender: `${sender} | রেফারেন্স: ${reference_info}` };
-        delete fallbackPayload.reference_info;
+      if (/reg_location|reference_info|schema cache|column/i.test(errText)) {
+        const fallbackPayload = { ...payload };
+        if (/reg_location/i.test(errText)) delete fallbackPayload.reg_location;
+        if (/reference_info/i.test(errText) && reference_info) {
+          fallbackPayload.sender = `${sender} | রেফারেন্স: ${reference_info}`;
+          delete fallbackPayload.reference_info;
+        }
         insertRes = await fetch(`${SUPABASE_URL}/rest/v1/registrations`, {
           method: 'POST',
           headers: { ...sbHeaders, Prefer: 'return=minimal' },

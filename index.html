@@ -1790,6 +1790,7 @@
                 <p class="font-semibold text-white">${escapeHtml(r.name)}</p>
                 <p class="text-xs text-slate-400">মোবাইল: ${escapeHtml(r.phone)} | WA: ${escapeHtml(r.whatsapp || r.phone)}</p>
                 <p class="text-[11px] text-slate-500">${escapeHtml(r.email)}</p>
+                ${r.reg_location ? `<p class="text-[10px] text-sky-300/90 mt-0.5">📍 ${escapeHtml(r.reg_location)}</p>` : ''}
               </td>
               <td class="py-3 px-3 font-medium text-slate-200">
                 <div>${escapeHtml(r.batch)}</div>
