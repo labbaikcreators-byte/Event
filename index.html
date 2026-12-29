@@ -565,7 +565,7 @@
                   শিক্ষার্থী আইডি কার্ডের ছবি (রানিং ব্যাচের জন্য আবশ্যক) *
                 </label>
               </div>
-              <p class="text-xs text-slate-300">রানিং ব্যাচ হিসেবে রেজিস্ট্রেশন করতে আপনার কলেজ আইডি কার্ডের পরিষ্কার ছবি আপলোড করুন। অ্যাডমিন যাচাই করার পর কুপন কনফার্ম করা হবে।</p>
+              <p class="text-xs text-slate-300">রানিং ব্যাচ হিসেবে রেজিস্ট্রেশন করতে আপনার কলেজ আইডি কার্ডের পরিষ্কার ছবি আপলোড করুন। অ্যাডমিন যাচাই করার পর কুপন কনফার্ম করা হবে। <span class="text-amber-300 font-semibold">(JPG / PNG / WEBP • সর্বোচ্চ ২ MB)</span></p>
               <input id="reg-id-card" type="file" accept="image/*" class="w-full text-xs text-slate-200 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-amber-500 file:text-slate-950 file:font-bold hover:file:bg-amber-400 cursor-pointer" />
               <div id="reg-id-preview-wrap" class="hidden pt-1">
                 <img id="reg-id-preview" src="" alt="ID Card Preview" class="max-h-40 rounded-xl border border-amber-400/40 object-contain bg-slate-950/70 p-1" />
@@ -2282,16 +2282,46 @@
           return;
         }
 
-        let id_card_url = '';
+        async function compressImageToBase64(file, maxDim = 1200, quality = 0.82) {
+          return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onerror = () => reject(new Error('ছবিটি পড়া যায়নি।'));
+            reader.onload = (ev) => {
+              const img = new Image();
+              img.onerror = () => reject(new Error('সঠিক ছবি ফাইল নির্বাচন করুন (JPG/PNG/WEBP)।'));
+              img.onload = () => {
+                let w = img.width;
+                let h = img.height;
+                if (w > maxDim || h > maxDim) {
+                  if (w >= h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+                  else { w = Math.round(w * (maxDim / h)); h = maxDim; }
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL('image/jpeg', quality));
+              };
+              img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+          });
+        }
+
+        let id_card_base64 = '';
         if (idCardFile) {
           try {
-            btn.innerHTML = 'আইডি কার্ড আপলোড হচ্ছে...';
-            id_card_url = await uploadImageToSupabase(idCardFile, 'id_card');
+            if (!/^image\/(jpeg|jpg|png|webp)$/i.test(idCardFile.type)) {
+              throw new Error('শুধুমাত্র JPG, PNG অথবা WEBP ছবি দিন।');
+            }
+            btn.innerHTML = 'আইডি কার্ড প্রস্তুত হচ্ছে...';
+            id_card_base64 = await compressImageToBase64(idCardFile, 1200, 0.82);
           } catch (upErr) {
             setRegTheme('red');
-            errMsg.textContent = 'আইডি কার্ড আপলোড করতে সমস্যা হয়েছে: ' + upErr.message;
+            errMsg.textContent = upErr.message || 'আইডি কার্ড প্রস্তুত করতে সমস্যা হয়েছে।';
             errBox.classList.remove('hidden');
-            showToast('আইডি কার্ড আপলোড ব্যর্থ হয়েছে!', 'error');
+            showToast(errMsg.textContent, 'error');
             btn.disabled = false;
             btn.innerHTML = origBtnHtml;
             return;
@@ -2309,7 +2339,7 @@
               name, batch, phone, whatsapp, email,
               method: state.selectedPayment, sender, trx_id,
               reference_info: refInfo,
-              id_card_url,
+              id_card_base64,
               website,
               turnstileToken
             })

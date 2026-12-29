@@ -28,8 +28,7 @@ export default async function handler(req, res) {
     const sender = String(body.sender || '').trim();
     const trx_id = String(body.trx_id || '').trim().toUpperCase();
     const reference_info = String(body.reference_info || '').trim();
-    const rawIdUrl = String(body.id_card_url || '').trim();
-    const id_card_url = (rawIdUrl && rawIdUrl.startsWith(SUPABASE_URL + '/storage/')) ? rawIdUrl : '';
+    const id_card_base64 = String(body.id_card_base64 || '').trim();
     const honeypot = String(body.website || '').trim();
     const turnstileToken = String(body.turnstileToken || '').trim();
 
@@ -38,7 +37,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Invalid submission.' });
     }
 
-    // 2. Verify Cloudflare Turnstile CAPTCHA token
+    // 2. Verify Cloudflare Turnstile CAPTCHA token BEFORE any DB or Storage call
     if (!turnstileToken) {
       return res.status(400).json({ error: 'দয়া করে নিরাপত্তা যাচাই (CAPTCHA) সম্পন্ন করুন।' });
     }
@@ -128,7 +127,49 @@ export default async function handler(req, res) {
       }
     }
 
-    // 6. Insert safely with forced Pending status and empty coupon_code
+    // 6. Secure server-side ID card upload (strictly AFTER Turnstile + duplicate checks)
+    //    Allowed: JPEG / PNG / WEBP only, max 2 MB
+    let id_card_url = '';
+    if (id_card_base64) {
+      const match = id_card_base64.match(/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+      if (!match) {
+        return res.status(400).json({ error: 'শুধুমাত্র JPG, PNG অথবা WEBP আইডি কার্ডের ছবি আপলোড করা যাবে।' });
+      }
+      const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
+      const mimeType = `image/${match[1] === 'jpg' ? 'jpeg' : match[1]}`;
+      const buffer = Buffer.from(match[2], 'base64');
+
+      const MAX_BYTES = 2 * 1024 * 1024; // 2 MB hard cap
+      if (buffer.length === 0 || buffer.length > MAX_BYTES) {
+        return res.status(400).json({ error: 'আইডি কার্ডের ছবির সাইজ ২ MB-এর কম হতে হবে।' });
+      }
+
+      const fileName = `id_card_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const storageHeaders = {
+        apikey: SERVICE_KEY,
+        'Content-Type': mimeType,
+        'x-upsert': 'false'
+      };
+      if (SERVICE_KEY.startsWith('eyJ')) {
+        storageHeaders.Authorization = `Bearer ${SERVICE_KEY}`;
+      }
+
+      const upRes = await fetch(
+        `${SUPABASE_URL}/storage/v1/object/event-media/${fileName}`,
+        {
+          method: 'POST',
+          headers: storageHeaders,
+          body: buffer
+        }
+      );
+      if (!upRes.ok) {
+        const upErr = await upRes.text().catch(() => '');
+        return res.status(500).json({ error: `আইডি কার্ড আপলোড ব্যর্থ হয়েছে (HTTP ${upRes.status}): ${upErr.slice(0, 150)}` });
+      }
+      id_card_url = `${SUPABASE_URL}/storage/v1/object/public/event-media/${fileName}`;
+    }
+
+    // 7. Insert safely with forced Pending status and empty coupon_code
     const payload = {
       name,
       batch,
