@@ -1155,8 +1155,8 @@
 
   <script>
     (function () {
-      const SUPABASE_URL = 'https://ypcsoqcfqjhywrscteao.supabase.co';
-      const SUPABASE_KEY = 'sb_publishable_45M5gyluEHNeGFzsNMO-wA_PGnuHZmc';
+      const SUPABASE_URL = 'https://mpnwlxcgkewfuxjsyipw.supabase.co';
+      const SUPABASE_KEY = 'sb_publishable_PHxWJycu7-gygxsiD0hC6w_77DRdGQO';
       const GOOGLE_SHEET_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx1ZmoBpgUGgm028jM2OArAS3Rp2d0B34saGGL2i3gESnkZLu8lVZkbITETAt7yW5Ar5Q/exec';
 
       const sb = (window.supabase && typeof window.supabase.createClient === 'function') ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
@@ -1508,7 +1508,7 @@
         }
         try {
           localStorage.removeItem('reunion_site_cache_v1');
-          localStorage.setItem('reunion_site_cache_v2', JSON.stringify({
+          localStorage.setItem('reunion_site_cache_v3', JSON.stringify({
             hero: state.hero,
             config: state.config,
             batches: state.batches,
@@ -3208,7 +3208,7 @@
         let hasCache = false;
         try {
           localStorage.removeItem('reunion_site_cache_v1');
-          const cached = localStorage.getItem('reunion_site_cache_v2');
+          const cached = localStorage.getItem('reunion_site_cache_v3');
           if (cached) {
             const c = JSON.parse(cached);
             if (c.hero) state.hero = c.hero;

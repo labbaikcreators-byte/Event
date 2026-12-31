@@ -3,7 +3,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  let SUPABASE_URL = String(process.env.SUPABASE_URL || 'https://ypcsoqcfqjhywrscteao.supabase.co').trim().replace(/\/+$/, '');
+  let SUPABASE_URL = String(process.env.SUPABASE_URL || 'https://mpnwlxcgkewfuxjsyipw.supabase.co').trim().replace(/\/+$/, '');
   if (!/^https?:\/\//i.test(SUPABASE_URL)) {
     SUPABASE_URL = 'https://' + SUPABASE_URL;
   }
